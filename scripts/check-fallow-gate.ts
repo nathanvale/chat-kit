@@ -1,6 +1,5 @@
 import {
   existsSync,
-  lstatSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -8,7 +7,8 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
+import { gitPathList } from "./branch-changes.ts";
 import {
   asRecord,
   findAuditReport,
@@ -221,9 +221,44 @@ function stagedCommit(root: string, tree: string): string {
   return commit.stdout;
 }
 
-function removeScratch(root: string, scratch: string, tree: string): void {
-  const link = join(tree, "node_modules");
-  if (existsSync(link) && lstatSync(link).isSymbolicLink()) rmSync(link);
+// Platform: Bun's isolated install gives each workspace its own node_modules, so a tree
+// that links only the root folder leaves Fallow's type-aware analysis incomplete.
+function linkInstalledPackages(
+  root: string,
+  tree: string,
+  env: Env,
+  links: string[],
+): void {
+  const read = (...args: readonly string[]) => {
+    const listed = git(tree, args, withoutRepositoryLocation(env));
+    if (listed.code !== 0)
+      throw failure(
+        `git could not list the package.json files of the staged tree: ${listed.stderr}.`,
+        "fix the Git error above, then run the check again.",
+      );
+    return listed.stdout;
+  };
+  const folders = gitPathList(read, [
+    "ls-files",
+    "--",
+    ":(glob)**/package.json",
+  ]).map(dirname);
+  for (const folder of new Set([".", ...folders])) {
+    const installed = join(root, folder, "node_modules");
+    const link = join(tree, folder, "node_modules");
+    if (!existsSync(installed) || existsSync(link)) continue;
+    symlinkSync(installed, link);
+    links.push(link);
+  }
+}
+
+function removeScratch(
+  root: string,
+  scratch: string,
+  tree: string,
+  links: readonly string[],
+): void {
+  for (const link of links) rmSync(link, { force: true });
   const removed = git(
     root,
     ["worktree", "remove", "--force", tree],
@@ -273,6 +308,7 @@ async function gateStagedTree(
   const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
   const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
   const tree = join(scratch, "tree");
+  const links: string[] = [];
   try {
     const added = git(
       root,
@@ -293,14 +329,14 @@ async function gateStagedTree(
         `git could not open the staged tree in a temporary worktree: ${added.stderr}.`,
         "run git worktree prune, then run the check again.",
       );
-    symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
+    linkInstalledPackages(root, tree, env, links);
     const args = auditArgs(["--base", audit.base], allowed);
     return acceptAllowedFindings(
       await runFallow(root, tree, args, withoutRepositoryLocation(env)),
       allowed,
     );
   } finally {
-    removeScratch(root, scratch, tree);
+    removeScratch(root, scratch, tree, links);
   }
 }
 
