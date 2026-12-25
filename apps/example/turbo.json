@@ -1,0 +1,17 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "description": "Build the Example. The Parts are read as source, so their files are an input here.",
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/parts/src/**"]
+    },
+    "test": {
+      "description": "Use the built Example in Chrome, in both themes, and check that the guide shows its real code.",
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/docs/build-a-chatbot.md"]
+    },
+    "typecheck": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/parts/src/**"]
+    }
+  }
+}

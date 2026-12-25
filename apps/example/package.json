@@ -1,0 +1,28 @@
+{
+  "name": "@repo/example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/main.tsx",
+  "scripts": {
+    "dev": "vite --port 6108",
+    "build": "vite build",
+    "test": "test-run tests",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@repo/parts": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@repo/test-support": "workspace:*",
+    "@tanstack/redact": "0.3.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "axe-core": "4.14.1",
+    "playwright": "1.65.2",
+    "vite": "8.4.1"
+  }
+}

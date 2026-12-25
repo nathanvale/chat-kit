@@ -262,6 +262,12 @@ Where a person was in a Thread, saved so a reopened Chat returns there.
 **Stream pace**:
 The rules Stream timing follows: how many letters are due, where words may be cut and what waits its turn.
 
+**Vite**:
+The tool that turns an App's files into the page a browser opens, and serves them while a person writes code.
+
+**Build a chatbot**:
+The one page guide to the four things a project writes: words, colours, cards and a Connection. Its code is the Example's own.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->
