@@ -169,6 +169,36 @@ The Chats list on a narrow screen, opened over the Thread.
 **Chat words**:
 The words a project gives the Parts: its name, greeting, placeholder and notes.
 
+**Scene**:
+One made-up moment of a chat that the Look check draws and records, such as an empty Chat or a reply half way in.
+
+**Side**:
+Which chat the Look check draws: the source chat or the Kit.
+
+**Kit**:
+This repository's own chat, built from the Parts, as the Look check draws it.
+
+**Control**:
+Something in a Scene a person can press or type in, recorded at rest, hovered, focused, pressed and disabled.
+
+**Device**:
+A screen size the Look check draws each Scene on: phone, tablet or desktop.
+
+**Theme**:
+Light or dark, as the Device asks for it.
+
+**Measurement**:
+The page code, sizes, colours and motion settings the Look check reads from a Scene.
+
+**Recording**:
+Everything the Look check keeps from one Side: a picture and Measurements for each Scene and Control. A Recording is never replaced.
+
+**Still scene**:
+A Scene with every animation finished or held at its start, so two Recordings of it match.
+
+**Checksum**:
+A short code worked out from a file's contents, which shows whether a Recording has changed.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

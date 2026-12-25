@@ -3,7 +3,9 @@
     "packages/check/src/**/*.ts",
     "packages/repository-checks/src/**/*.ts",
     "packages/test-support/src/**/*.ts",
-    "packages/parts/src/index.ts"
+    "packages/parts/src/index.ts",
+    "apps/look-check/src/**/*.ts",
+    "apps/look-check/src/**/*.tsx"
   ],
   "consumedExports": [],
   "importers": [],
