@@ -42,3 +42,4 @@ export type {
 export { type ChatState, useChat } from "./behaviour/use-chat";
 export type { Idea } from "./components/idea-card/idea-card";
 export { IdeaCards } from "./components/idea-cards/idea-cards";
+export { QuickReplies } from "./components/quick-replies/quick-replies";
