@@ -5,7 +5,11 @@ import { redact } from "@tanstack/redact/vite";
 import react from "@vitejs/plugin-react";
 import { type Plugin, build } from "vite";
 
-export type SideName = "source" | "kit";
+export type SideBuild =
+  | { readonly side: "source"; readonly source: string }
+  | { readonly side: "kit" };
+
+type SideName = SideBuild["side"];
 
 const app = join(import.meta.dir, "..");
 
@@ -116,8 +120,7 @@ async function sourcePlugins(source: string, work: string) {
 }
 
 export async function buildSide(
-  side: SideName,
-  source: string,
+  drawn: SideBuild,
   work: string,
 ): Promise<string> {
   const outDir = join(work, "page");
@@ -129,8 +132,10 @@ export async function buildSide(
     cacheDir: join(work, "cache"),
     logLevel: "warn",
     plugins: [
-      drawSide(side),
-      ...(side === "source" ? await sourcePlugins(source, work) : [react()]),
+      drawSide(drawn.side),
+      ...(drawn.side === "source"
+        ? await sourcePlugins(drawn.source, work)
+        : [react()]),
     ],
     resolve: {
       alias: [

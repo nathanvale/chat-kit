@@ -1,0 +1,43 @@
+import { parseArgs } from "node:util";
+import { choiceFrom } from "./choice";
+import { compareSide, sideFrom } from "./compare-side";
+import { baselineFolder, emptyOutFolder } from "./folders";
+import { writeReport } from "./report";
+import { runCommand } from "./run-command";
+
+const several = { type: "string", multiple: true } as const;
+
+await runCommand(async () => {
+  const { values } = parseArgs({
+    options: {
+      side: { type: "string" },
+      out: { type: "string" },
+      scene: several,
+      device: several,
+      theme: several,
+      size: several,
+    },
+  });
+  const drawn = sideFrom(values.side);
+  const choice = choiceFrom(values);
+  const baseline = await baselineFolder(process.env.SOURCE_RECORDING);
+  const out = emptyOutFolder(values.out, baseline);
+  const { paths, differences } = await compareSide({
+    drawn,
+    choice,
+    baseline,
+    out,
+  });
+  const file = await writeReport(out, {
+    side: drawn.side,
+    baseline,
+    choice,
+    paths,
+    differences,
+  });
+  const wrong = new Set(differences.map(({ path }) => path)).size;
+  process.stdout.write(
+    `${String(wrong)} of ${String(paths.length)} drawings differ. Report: ${file}\n`,
+  );
+  return differences.length === 0;
+});

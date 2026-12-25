@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repositoryRoot, testFolder } from "@repo/test-support";
-import { emptyOutFolder, sourceFolder } from "../src/folders";
+import { recordChecksums } from "../src/checksums";
+import { baselineFolder, emptyOutFolder, sourceFolder } from "../src/folders";
 
 function sourceChat(): string {
   const source = testFolder("look-check-source-");
@@ -27,15 +28,34 @@ test("a recording goes only to an empty folder outside both chats", () => {
   );
   expect(() =>
     emptyOutFolder(join(repositoryRoot(), "pictures"), source),
-  ).toThrow("is inside this repository or the source chat");
+  ).toThrow("is inside this repository, the source chat or its recording");
   expect(() => emptyOutFolder(join(source, "pictures"), source)).toThrow(
-    "is inside this repository or the source chat",
+    "is inside this repository, the source chat or its recording",
   );
   const link = join(outside, "link");
   symlinkSync(source, link);
   expect(() => emptyOutFolder(join(link, "pictures"), source)).toThrow(
-    "is inside this repository or the source chat",
+    "is inside this repository, the source chat or its recording",
   );
   expect(() => emptyOutFolder(outside, source)).toThrow("already holds files");
   expect(emptyOutFolder(join(outside, "new"), source)).toEndWith("/new");
+});
+
+test("a source recording is refused when a file in it changed", async () => {
+  const folder = testFolder("look-check-baseline-");
+  const file = join(folder, "a.json");
+  writeFileSync(file, "abc");
+  await expect(baselineFolder(undefined)).rejects.toThrow(
+    "SOURCE_RECORDING is not set",
+  );
+  await expect(baselineFolder(folder)).rejects.toThrow(
+    "do not match its SHA256SUMS",
+  );
+  await recordChecksums(folder);
+  expect(await baselineFolder(folder)).toEndWith(folder);
+  chmodSync(file, 0o644);
+  writeFileSync(file, "abd");
+  await expect(baselineFolder(folder)).rejects.toThrow(
+    "do not match its SHA256SUMS",
+  );
 });

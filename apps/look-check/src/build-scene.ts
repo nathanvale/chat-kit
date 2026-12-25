@@ -6,6 +6,7 @@ import {
   devices,
 } from "./devices";
 import type { SceneName } from "./scenes";
+import type { SourceWords } from "./source-words";
 
 type Glide = {
   readonly on: string;
@@ -152,6 +153,7 @@ export async function buildScene(
   address: string,
   scene: SceneName,
   size: TextSizeName,
+  words?: SourceWords,
 ): Promise<SceneBuild> {
   const page = await context.newPage();
   const problems: string[] = [];
@@ -162,9 +164,19 @@ export async function buildScene(
   await page.clock.install({ time: new Date("2026-01-05T09:00:00Z") });
   await page.clock.pauseAt(new Date("2026-01-05T09:00:01Z"));
   await page.addInitScript(holdMotionStill);
+  if (words !== undefined) {
+    await page.addInitScript((given) => {
+      window.sourceWords = given;
+    }, words);
+  }
   await page.goto(`${address}?scene=${scene}&size=${size}`);
   for (let turn = 0; turn < 5; turn += 1) await passTime(page, 400);
-  await page.locator(".reader").waitFor({ timeout: 5_000 });
+  const reader = page.locator(".reader");
+  await reader.waitFor({ timeout: 2_000 }).catch(() => {
+    throw new Error(
+      `Nothing was drawn. The page reported: ${problems.join("; ") || "nothing"}.`,
+    );
+  });
   if (scene === "streaming") {
     await startAtAFrame(page);
     await showNextSnapshot(page);

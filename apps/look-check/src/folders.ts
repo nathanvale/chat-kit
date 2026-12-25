@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { matchesChecksums } from "./checksums";
 
 const repository = realpathSync(join(import.meta.dir, "..", "..", ".."));
 
@@ -32,7 +33,7 @@ export function sourceFolder(asked: string | undefined): string {
 
 export function emptyOutFolder(
   asked: string | undefined,
-  source: string,
+  kept: string,
 ): string {
   if (asked === undefined || asked === "") {
     throw new Error(
@@ -40,9 +41,9 @@ export function emptyOutFolder(
     );
   }
   const out = realFolder(asked);
-  if (isInside(repository, out) || isInside(source, out)) {
+  if (isInside(repository, out) || isInside(kept, out)) {
     throw new Error(
-      `The output folder ${out} is inside this repository or the source chat. Repair: choose a folder outside both.`,
+      `The output folder ${out} is inside this repository, the source chat or its recording. Repair: choose a folder outside them.`,
     );
   }
   if (existsSync(out) && readdirSync(out).length > 0) {
@@ -51,4 +52,21 @@ export function emptyOutFolder(
     );
   }
   return out;
+}
+
+export async function baselineFolder(
+  asked: string | undefined,
+): Promise<string> {
+  if (asked === undefined || asked === "") {
+    throw new Error(
+      "SOURCE_RECORDING is not set, so there is nothing to compare with. Repair: set SOURCE_RECORDING to the folder of the source recording.",
+    );
+  }
+  const baseline = realFolder(asked);
+  if (!(await matchesChecksums(baseline))) {
+    throw new Error(
+      `The files in ${baseline} do not match its SHA256SUMS, so the source recording was changed or is not whole. Repair: restore the recording; never record over it to make a difference pass.`,
+    );
+  }
+  return baseline;
 }

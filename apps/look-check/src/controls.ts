@@ -5,7 +5,7 @@ import type { SceneName } from "./scenes";
 
 type ControlState = "rest" | "hover" | "press" | "focus";
 
-type Control = {
+export type Control = {
   readonly name: string;
   readonly scene: SceneName;
   readonly selector: string;

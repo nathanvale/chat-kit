@@ -1,20 +1,27 @@
 import { join } from "node:path";
 import type { Browser, Page, PageScreenshotOptions } from "playwright";
-import { controls, controlInState, controlWithoutState } from "./controls";
 import {
-  type DeviceName,
-  type Theme,
-  deviceNames,
-  textSizes,
-  themes,
-} from "./devices";
+  type Control,
+  controls,
+  controlInState,
+  controlWithoutState,
+} from "./controls";
+import { type Choice, controlPath, scenePath } from "./choice";
+import type { DeviceName, Theme } from "./devices";
+import type { Fault } from "./faults";
 import {
   type Measurements,
   sceneParts,
   readMeasurements,
 } from "./measurements";
-import { type SceneBuild, buildDevice, buildScene } from "./build-scene";
-import { type SceneName, sceneNames } from "./scenes";
+import {
+  type SceneBuild,
+  buildDevice,
+  buildScene,
+  stillScene,
+} from "./build-scene";
+import type { SceneName } from "./scenes";
+import type { SourceWords } from "./source-words";
 
 const browsersAtOnce = 4;
 const roomAroundAControl = 8;
@@ -26,9 +33,17 @@ type Recording = {
   readonly openBrowser: () => Promise<Browser>;
   readonly address: string;
   readonly out: string;
+  readonly choice: Choice;
+  readonly words: SourceWords | undefined;
+  readonly fault: Fault | undefined;
 };
 
-type Desk = Omit<Recording, "openBrowser"> & { readonly browser: Browser };
+export type Refusal = { readonly path: string; readonly reason: string };
+
+type Desk = Omit<Recording, "openBrowser"> & {
+  readonly browser: Browser;
+  readonly refusals: Refusal[];
+};
 
 const picture = {
   type: "png",
@@ -62,32 +77,46 @@ async function saveMeasurements(
   );
 }
 
-function refuseProblems(scene: string, problems: readonly string[]): void {
-  if (problems.length === 0) return;
-  throw new Error(
-    `The page of ${scene} reported: ${problems.join("; ")}. Repair: open the page with that scene and fix what it reports.`,
-  );
+async function orRefuse(
+  refusals: Refusal[],
+  paths: readonly string[],
+  draw: () => Promise<readonly string[]>,
+): Promise<void> {
+  const reasons = await draw().catch((error: unknown) => [
+    error instanceof Error ? error.message : String(error),
+  ]);
+  if (reasons.length === 0) return;
+  const reason = reasons.join("; ");
+  refusals.push(...paths.map((path) => ({ path, reason })));
 }
 
 async function recordScene(
-  { browser, address, out }: Desk,
+  { browser, address, out, choice, words, fault, refusals }: Desk,
   scene: SceneName,
   device: DeviceName,
   theme: Theme,
 ): Promise<void> {
   const context = await buildDevice(browser, device, theme);
   try {
-    for (const size of textSizes) {
-      const opened = await buildScene(context, address, scene, size);
-      const path = join(out, "scenes", scene, `${device}-${theme}-${size}`);
-      await saveMeasurements(
-        path,
-        await opened.page.evaluate(readMeasurements, [...sceneParts]),
-        opened.glides,
-      );
-      await Bun.write(`${path}.png`, await takePicture(opened.page));
-      refuseProblems(scene, opened.problems);
-      await opened.page.close();
+    for (const size of choice.sizes) {
+      const name = scenePath(scene, device, theme, size);
+      await orRefuse(refusals, [name], async () => {
+        const opened = await buildScene(context, address, scene, size, words);
+        const { page, glides, problems } = opened;
+        if (fault?.scene === scene && typeof fault.plant === "function") {
+          await fault.plant(page);
+          await stillScene(page);
+        }
+        const path = join(out, name);
+        await saveMeasurements(
+          path,
+          await page.evaluate(readMeasurements, [...sceneParts]),
+          glides,
+        );
+        await Bun.write(`${path}.png`, await takePicture(page));
+        await page.close();
+        return problems;
+      });
     }
   } finally {
     await context.close();
@@ -111,8 +140,33 @@ async function clipAround(page: Page, selector: string): Promise<Clip> {
   };
 }
 
+async function recordControl(
+  page: Page,
+  { selector, states }: Control,
+  pathOf: (state: string) => string,
+): Promise<void> {
+  if ((await page.locator(selector).count()) === 0) {
+    throw new Error(
+      `No control matches ${selector}. Repair: correct its line in src/controls.ts, or draw it.`,
+    );
+  }
+  let clip: Clip | null = null;
+  for (const state of states) {
+    await controlWithoutState(page);
+    await controlInState(page, selector, state);
+    clip ??= await clipAround(page, selector);
+    const measurements = await page.evaluate(readMeasurements, [
+      selector,
+      `${selector} textarea`,
+      `${selector} .icon`,
+    ]);
+    await saveMeasurements(pathOf(state), { ...measurements, code: [] }, []);
+    await Bun.write(`${pathOf(state)}.png`, await takePicture(page, clip));
+  }
+}
+
 async function recordControls(
-  { browser, address, out }: Desk,
+  { browser, address, out, words, refusals }: Desk,
   scene: SceneName,
   device: DeviceName,
   theme: Theme,
@@ -121,31 +175,28 @@ async function recordControls(
     (control) => control.scene === scene && control.devices.includes(device),
   );
   if (here.length === 0) return;
+  const pathsOf = ({ name, states }: Control) =>
+    states.map((state) => controlPath(name, device, theme, state));
   const context = await buildDevice(browser, device, theme);
   try {
-    const { page, problems } = await buildScene(
-      context,
-      address,
-      scene,
-      "standard",
-    );
-    for (const { name, selector, states } of here) {
-      let clip: Clip | null = null;
-      for (const state of states) {
-        await controlWithoutState(page);
-        await controlInState(page, selector, state);
-        clip ??= await clipAround(page, selector);
-        const path = join(out, "controls", name, `${device}-${theme}-${state}`);
-        const measurements = await page.evaluate(readMeasurements, [
-          selector,
-          `${selector} textarea`,
-          `${selector} .icon`,
-        ]);
-        await saveMeasurements(path, { ...measurements, code: [] }, []);
-        await Bun.write(`${path}.png`, await takePicture(page, clip));
+    await orRefuse(refusals, here.flatMap(pathsOf), async () => {
+      const { page, problems } = await buildScene(
+        context,
+        address,
+        scene,
+        "standard",
+        words,
+      );
+      for (const control of here) {
+        await orRefuse(refusals, pathsOf(control), async () => {
+          await recordControl(page, control, (state) =>
+            join(out, controlPath(control.name, device, theme, state)),
+          );
+          return [];
+        });
       }
-    }
-    refuseProblems(scene, problems);
+      return problems;
+    });
   } finally {
     await context.close();
   }
@@ -160,17 +211,24 @@ async function recordShare(
 
 export async function recordScenes({
   openBrowser,
-  address,
-  out,
-}: Recording): Promise<string> {
-  const work = sceneNames.flatMap((scene) =>
-    deviceNames.flatMap((device) =>
-      themes.flatMap((theme) => [
-        (desk: Desk) => recordScene(desk, scene, device, theme),
-        (desk: Desk) => recordControls(desk, scene, device, theme),
-      ]),
-    ),
-  );
+  ...recording
+}: Recording): Promise<{
+  readonly chrome: string;
+  readonly refusals: readonly Refusal[];
+}> {
+  const { choice, fault } = recording;
+  const leftOut = fault?.plant === "leave the scene out" ? fault.scene : null;
+  const work = choice.scenes
+    .filter((scene) => scene !== leftOut)
+    .flatMap((scene) =>
+      choice.devices.flatMap((device) =>
+        choice.themes.flatMap((theme) => [
+          (desk: Desk) => recordScene(desk, scene, device, theme),
+          (desk: Desk) => recordControls(desk, scene, device, theme),
+        ]),
+      ),
+    );
+  const refusals: Refusal[] = [];
   const browsers = await Promise.all(
     Array.from({ length: browsersAtOnce }, openBrowser),
   );
@@ -178,12 +236,15 @@ export async function recordScenes({
     await Promise.all(
       browsers.map((browser, turn) =>
         recordShare(
-          { browser, address, out },
+          { ...recording, browser, refusals },
           work.filter((_, place) => place % browsersAtOnce === turn),
         ),
       ),
     );
-    return [...new Set(browsers.map((browser) => browser.version()))].join();
+    const chrome = [
+      ...new Set(browsers.map((browser) => browser.version())),
+    ].join();
+    return { chrome, refusals };
   } finally {
     await Promise.all(browsers.map((browser) => browser.close()));
   }

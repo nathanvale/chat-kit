@@ -44,3 +44,11 @@ export async function recordChecksums(folder: string): Promise<void> {
     await chmod(join(folder, file), readOnly);
   }
 }
+
+export async function matchesChecksums(folder: string): Promise<boolean> {
+  const kept = Bun.file(join(folder, checksumsFile));
+  if (!(await kept.exists())) return false;
+  return (
+    (await kept.text()) === (await checksumLines(folder, await filesIn(folder)))
+  );
+}

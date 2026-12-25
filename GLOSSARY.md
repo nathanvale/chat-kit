@@ -241,6 +241,24 @@ A test that runs Parts in a real browser, because drawing, pasting and opening p
 **Use**:
 How the name of a React hook starts, as in `usePictureIntake`: a Part calls it to take on a Behaviour.
 
+**Scene choice**:
+Which Scenes, Devices, Themes and text sizes one run of the Look check draws. Without one it draws every Scene.
+
+**Baseline**:
+The Recording of the source chat that the Kit is held to. It never changes, so nobody updates it to make a Difference go away.
+
+**Compare**:
+To draw one Side and set it beside the Baseline, page code by page code, Measurement by Measurement and pixel by pixel.
+
+**Difference**:
+One place where the drawn Side and the Baseline disagree, such as a missing Scene, a changed line, a Measurement or a picture.
+
+**Prove**:
+To plant one small Fault at a time and show that Compare reports it and nothing else.
+
+**Fault**:
+A wrong thing planted on purpose, such as a one pixel move, to show that a check would catch it.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->
