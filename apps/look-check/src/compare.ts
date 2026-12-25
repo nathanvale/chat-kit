@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
-import { choiceFrom } from "./choice";
-import { compareSide, sideFrom } from "./compare-side";
+import { sceneChoice } from "./choice";
+import { compareSide, sideChoice } from "./compare-side";
 import { baselineFolder, emptyOutFolder } from "./folders";
 import { writeReport } from "./report";
 import { runCommand } from "./run-command";
@@ -18,8 +18,8 @@ await runCommand(async () => {
       size: several,
     },
   });
-  const drawn = sideFrom(values.side);
-  const choice = choiceFrom(values);
+  const drawn = sideChoice(values.side);
+  const choice = sceneChoice(values);
   const baseline = await baselineFolder(process.env.SOURCE_RECORDING);
   const out = emptyOutFolder(values.out, baseline);
   const { paths, differences, drawnAgain } = await compareSide({

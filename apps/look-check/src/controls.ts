@@ -131,21 +131,7 @@ async function focusByKeyboard(page: Page, selector: string): Promise<void> {
   }, selector);
 }
 
-export async function controlInState(
-  page: Page,
-  selector: string,
-  state: ControlState,
-): Promise<void> {
-  const control = page.locator(selector).first();
-  if (state === "focus") await focusByKeyboard(page, selector);
-  if (state === "hover" || state === "press") {
-    await control.hover({ force: true });
-  }
-  if (state === "press") await page.mouse.down();
-  await stillScene(page);
-}
-
-export async function controlWithoutState(page: Page): Promise<void> {
+async function letGoOfControls(page: Page): Promise<void> {
   await page.mouse.move(quietCorner.x, quietCorner.y);
   await page.mouse.up();
   await page.evaluate(() => {
@@ -153,5 +139,20 @@ export async function controlWithoutState(page: Page): Promise<void> {
       document.activeElement.blur();
     }
   });
+  await stillScene(page);
+}
+
+export async function holdControl(
+  page: Page,
+  selector: string,
+  state: ControlState,
+): Promise<void> {
+  await letGoOfControls(page);
+  const control = page.locator(selector).first();
+  if (state === "focus") await focusByKeyboard(page, selector);
+  if (state === "hover" || state === "press") {
+    await control.hover({ force: true });
+  }
+  if (state === "press") await page.mouse.down();
   await stillScene(page);
 }

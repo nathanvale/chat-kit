@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { FormEvent } from "react";
 import { expect, fn } from "storybook/test";
 import { type Chat, chatFrom } from "../../behaviour/chat";
 import { QuickReplies } from "../../components/quick-replies/quick-replies";
@@ -29,7 +30,7 @@ const meta = {
     draft: "",
     words: gardenWords,
     onDraft: fn(),
-    onSend: fn((event) => event.preventDefault()),
+    onSend: fn((event: FormEvent) => event.preventDefault()),
     onAsk: fn(),
     ideas: gardenStarters,
     drawCard: drawGardenCard,

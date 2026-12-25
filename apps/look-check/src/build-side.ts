@@ -110,13 +110,34 @@ function drawSide(side: SideName): Plugin {
   };
 }
 
+function isPlugin(value: unknown): value is Plugin {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    typeof Reflect.get(value, "name") === "string"
+  );
+}
+
+function redactPlugins(): Plugin[] {
+  const made: unknown = redact();
+  if (Array.isArray(made) && made.every(isPlugin)) return made;
+  throw new Error(
+    "@tanstack/redact/vite no longer gives a list of Vite plugins. Repair: read its release notes and correct redactPlugins in src/build-side.ts.",
+  );
+}
+
 async function sourcePlugins(source: string, work: string) {
   const styles = join(work, "source.css");
   await Bun.write(
     styles,
     `@import ${JSON.stringify(join(source, "src", "styles.css"))};\n@source ${JSON.stringify(join(source, "src"))};\n`,
   );
-  return [readFromSource(source, styles), tailwindcss(), react(), redact()];
+  return [
+    readFromSource(source, styles),
+    tailwindcss(),
+    react(),
+    redactPlugins(),
+  ];
 }
 
 export async function buildSide(

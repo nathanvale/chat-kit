@@ -319,6 +319,9 @@ Where a person was in a Thread, saved so a reopened Chat returns there.
 **Stream pace**:
 The rules Stream timing follows: how many letters are due, where words may be cut and what waits its turn.
 
+**State**:
+What something is doing or offering right now, such as a Chat that is working, a Picture intake with a Picture ready or a Control being pressed.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

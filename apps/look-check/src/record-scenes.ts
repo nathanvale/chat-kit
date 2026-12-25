@@ -1,11 +1,6 @@
 import { join } from "node:path";
 import type { Browser, Page, PageScreenshotOptions } from "playwright";
-import {
-  type Control,
-  controls,
-  controlInState,
-  controlWithoutState,
-} from "./controls";
+import { type Control, controls, holdControl } from "./controls";
 import { type Choice, controlPath, scenePath } from "./choice";
 import type { DeviceName, Theme } from "./devices";
 import type { Fault } from "./faults";
@@ -157,8 +152,7 @@ async function recordControl(
   }
   let clip: Clip | null = null;
   for (const state of states) {
-    await controlWithoutState(page);
-    await controlInState(page, selector, state);
+    await holdControl(page, selector, state);
     clip ??= await clipAround(page, selector);
     const measurements = await page.evaluate(readMeasurements, [
       selector,

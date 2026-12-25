@@ -71,11 +71,13 @@ function serverFor(connection: ChatConnection<never>): Window["sourceServer"] {
         enrichment: [],
       };
     },
-    streamChat: async (call) =>
-      followSource(
-        connection,
-        String(call?.data),
-        call?.signal ?? new AbortController().signal,
+    streamChat: (call) =>
+      Promise.resolve(
+        followSource(
+          connection,
+          String(call?.data),
+          call?.signal ?? new AbortController().signal,
+        ),
       ),
     startChat: () => connection.startChat(),
     sendToChat: () => connection.sendMessage("", { text: "" }),

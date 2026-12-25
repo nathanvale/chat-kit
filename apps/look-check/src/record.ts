@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { recordChecksums } from "./checksums";
-import { choiceFrom } from "./choice";
+import { sceneChoice } from "./choice";
 import { emptyOutFolder, sourceFolder } from "./folders";
 import { recordSide } from "./record-side";
 import { runCommand } from "./run-command";
@@ -11,7 +11,7 @@ await runCommand(async () => {
   const out = emptyOutFolder(values.out, source);
   const refusals = await recordSide({
     drawn: { side: "source", source },
-    choice: choiceFrom({}),
+    choice: sceneChoice({}),
     out,
   });
   if (refusals.length > 0) {

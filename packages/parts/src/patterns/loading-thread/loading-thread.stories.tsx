@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { FormEvent } from "react";
 import { expect, fn } from "storybook/test";
 import { gardenWords } from "../chat-screen/story-chats";
 import { underATitle } from "../thread/story-thread";
@@ -14,7 +15,7 @@ const meta = {
       placeholder: gardenWords.placeholder,
       busy: false,
       onDraft: fn(),
-      onSend: fn((event) => event.preventDefault()),
+      onSend: fn((event: FormEvent) => event.preventDefault()),
     },
   },
 } satisfies Meta<typeof LoadingThread>;

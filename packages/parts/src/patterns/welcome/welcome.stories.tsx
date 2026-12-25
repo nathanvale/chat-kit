@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { FormEvent } from "react";
 import { expect, fn } from "storybook/test";
 import { gardenStarters, gardenWords } from "../chat-screen/story-chats";
 import { Welcome } from "./welcome";
@@ -15,7 +16,7 @@ const meta = {
       placeholder: gardenWords.placeholder,
       busy: false,
       onDraft: fn(),
-      onSend: fn((event) => event.preventDefault()),
+      onSend: fn((event: FormEvent) => event.preventDefault()),
     },
   },
   decorators: [
