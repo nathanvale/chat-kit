@@ -18,12 +18,23 @@ function spokenText(text: string): string {
     : plain;
 }
 
+function cardWords<Card>(card: Card, spokenCard: SpokenCard<Card>): string {
+  try {
+    return spokenCard(card);
+  } catch (error) {
+    reportError(error);
+    return "";
+  }
+}
+
 function spokenContent<Card>(
   content: MessageContent<Card>,
   spokenCard: SpokenCard<Card> | undefined,
 ): string {
   if (content.kind === "words") return spokenText(content.text);
-  if (content.kind === "card") return spokenCard?.(content.card) ?? "";
+  if (content.kind === "card") {
+    return spokenCard === undefined ? "" : cardWords(content.card, spokenCard);
+  }
   return spokenText(content.picture.alt);
 }
 

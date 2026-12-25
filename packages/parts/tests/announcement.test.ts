@@ -1,4 +1,4 @@
-import { describe, expect, jest, test } from "bun:test";
+import { describe, expect, jest, spyOn, test } from "bun:test";
 import { createElement, useLayoutEffect } from "react";
 import type { Chat } from "../src";
 import {
@@ -48,6 +48,34 @@ describe("what is spoken", () => {
     const messages = [reply("reply-1", seedCard("card", "basil"))];
     expect(announcementFor(messages, spokenCard)).toBe("A card about basil.");
     expect(announcementFor(messages)).toBe("");
+  });
+
+  test(`a card whose words throw is reported and the rest is spoken (${rerun})`, () => {
+    const reported: unknown[] = [];
+    const report = spyOn(globalThis, "reportError").mockImplementation(
+      (error: unknown) => void reported.push(error),
+    );
+    const locked = new Error("The shed is locked.");
+    try {
+      const messages = [
+        reply(
+          "reply-1",
+          words("one", "Dig here."),
+          seedCard("two", "old"),
+          seedCard("three", "mint"),
+          words("four", "Water it."),
+        ),
+      ];
+      expect(
+        announcementFor(messages, (card) => {
+          if (card.seed === "old") throw locked;
+          return spokenCard(card);
+        }),
+      ).toBe("Dig here. A card about mint. Water it.");
+      expect(reported).toEqual([locked]);
+    } finally {
+      report.mockRestore();
+    }
   });
 
   test(`a long reply is cut at 300 characters (${rerun})`, () => {
