@@ -11,6 +11,164 @@ Use `_Avoid_:` for words a name and agent-doc prose must refuse.
 
 ### Domain words
 
+**Apps**:
+The workspace folder for things a person opens in a browser. Each one uses the Parts and adds nothing to them.
+
+**Storybook**:
+The one browsable catalogue of every Part, in every state it can take.
+
+**Example**:
+A small made-up chatbot built only from Patterns, its own words, colours, cards and Connection.
+
+**Look check**:
+The comparison of the source chat and the moved chat: the same made-up messages, sizes and themes, page code and pictures side by side.
+
+**Parts**:
+The library itself: everything a project installs to draw a chatbot.
+
+**Atom**:
+One small thing, such as a button or a line of text. It uses no other Part except icons and colours.
+
+**Component**:
+A few Atoms doing one job, such as the Message box. It knows nothing about the whole screen.
+
+**Pattern**:
+Components working together, such as the whole Thread. It takes messages and actions from a project and never fetches anything.
+
+**Behaviour**:
+What a Part does that has no picture of its own, such as reply timing, scroll following and focus.
+
+**Chat**:
+One conversation: its title, its messages and what it is doing now.
+
+**Connection**:
+How a project carries messages between the chat and whatever answers. The Parts call it and never replace it.
+
+**Fake connection**:
+A Connection with made-up messages that streams, fails, retries and goes offline without a model, a key or a network call.
+_Avoid_: mock
+
+**Card**:
+A project's own content inside a Thread, drawn by the project through a slot.
+
+**Slot**:
+A place in a Part that a project fills with its own words or drawing.
+
+**Notice**:
+A line that tells the person something went wrong or is waiting for someone.
+_Avoid_: toast, alert
+
+**Dock**:
+The strip pinned under the Thread that holds the Message box.
+
+**Thread**:
+The scrolling list of messages in one Chat.
+
+**Card turn**:
+What a Card is told when it is drawn: its place, the answer already given to it, whether the chat is busy, and how to send an answer.
+
+**Chat snapshot**:
+The state of one Chat at one moment, as the Connection reports it.
+
+**Outgoing message**:
+What a person sends: words, a Picture, or both.
+
+**Saved chat**:
+A Chat the Connection can open again, known by its session and title.
+
+**Picture**:
+An image with words describing it. A picture a person adds stays in the browser until the Connection sends it.
+
+**Picture intake**:
+Choosing, pasting, checking and shrinking a Picture before it is sent.
+
+**Picture preview**:
+The small Picture above the Message box, with its state and a remove button.
+
+**Picture card**:
+A Card holding one Picture and its buttons.
+
+**Idea**:
+One suggestion a person can choose. Choosing it sends an ordinary message.
+
+**Idea card**:
+A Card holding one Idea, drawn in a set of three.
+
+**Quick replies**:
+A row of Suggestion chips.
+
+**Suggestion chip**:
+A small pill that sends its own words when tapped.
+
+**Message box**:
+Where a person writes, adds a Picture and sends.
+
+**Message**:
+One entry in a Thread: what the person asked, what came back, a Card or a problem.
+
+**Jump arrow**:
+The round button that returns a person to the newest Message.
+
+**Working line**:
+The quiet line that says a reply is on its way.
+
+**Chats list**:
+The side list of every Chat, a drawer on narrow screens.
+
+**Chat row**:
+One Chat in the Chats list.
+
+**Title bar**:
+The top strip with the chat's title and the Text size control.
+
+**Text size**:
+The person's choice of Standard, Larger or Largest text.
+
+**Chat screen**:
+The whole page of a chatbot: Chats list, Title bar and Thread.
+
+**Welcome**:
+The empty Thread: a greeting, the Message box and Quick replies.
+
+**Loading thread**:
+The shapes shown while a saved Chat opens.
+
+**Skeleton line**:
+A plain shape standing in for text that has not arrived.
+
+**Spinner**:
+A turning ring that says something is being prepared.
+
+**Pill button**:
+The round-ended button for an action, main or quiet.
+
+**Icon button**:
+A square button that holds only an Icon and has a spoken name.
+
+**Icon**:
+A small drawn symbol.
+
+**Formatted text**:
+Reply text with bold, italic and a project's own links.
+
+**Foundations**:
+Colours, type, spacing, the reset and press feedback that every Part stands on.
+
+**Stream timing**:
+How fast an arriving reply is shown, word by word.
+
+**Thread follow**:
+Staying at the end while a Thread grows, and keeping a person's place when they scroll away.
+
+**Announcement**:
+Words given to a screen reader when a reply is complete.
+
+**Drawer**:
+The Chats list on a narrow screen, opened over the Thread.
+
+**Chat words**:
+The words a project gives the Parts: its name, greeting, placeholder and notes.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

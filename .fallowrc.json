@@ -87,7 +87,7 @@
   ],
   "typeAware": {
     "enabled": true,
-    "projects": ["tsconfig.json"],
+    "projects": ["tsconfig.json", "packages/parts/tsconfig.json"],
     "require": "complete"
   },
   "audit": {
@@ -192,6 +192,34 @@
       {
         "name": "flat",
         "patterns": ["packages/check/src/**"]
+      },
+      {
+        "name": "atoms",
+        "patterns": ["packages/parts/src/atoms/**"]
+      },
+      {
+        "name": "components",
+        "patterns": ["packages/parts/src/components/**"]
+      },
+      {
+        "name": "patterns",
+        "patterns": ["packages/parts/src/patterns/**"]
+      },
+      {
+        "name": "behaviour",
+        "patterns": ["packages/parts/src/behaviour/**"]
+      },
+      {
+        "name": "foundations",
+        "patterns": ["packages/parts/src/foundations/**"]
+      },
+      {
+        "name": "parts-index",
+        "patterns": ["packages/parts/src/*.ts"]
+      },
+      {
+        "name": "apps",
+        "patterns": ["apps/**"]
       }
     ],
     "rules": [
@@ -214,6 +242,42 @@
       {
         "from": "subject",
         "allow": ["rules", "shared"]
+      },
+      {
+        "from": "foundations",
+        "allow": ["foundations"]
+      },
+      {
+        "from": "behaviour",
+        "allow": ["behaviour"]
+      },
+      {
+        "from": "atoms",
+        "allow": ["atoms", "behaviour"]
+      },
+      {
+        "from": "components",
+        "allow": ["components", "atoms", "behaviour"]
+      },
+      {
+        "from": "patterns",
+        "allow": ["patterns", "components", "atoms", "behaviour"]
+      },
+      {
+        "from": "parts-index",
+        "allow": ["atoms", "components", "patterns", "behaviour", "foundations"]
+      },
+      {
+        "from": "apps",
+        "allow": [
+          "apps",
+          "parts-index",
+          "patterns",
+          "components",
+          "atoms",
+          "behaviour",
+          "foundations"
+        ]
       }
     ],
     "coverage": {

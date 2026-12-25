@@ -44,6 +44,12 @@
       "dependsOn": ["build"],
       "inputs": ["$TURBO_DEFAULT$"],
       "outputs": [".coverage/**", ".test-results/**"]
+    },
+    "typecheck": {
+      "description": "Check the types of one workspace that has its own tsconfig.json, such as a package or app with screens.",
+      "inputs": ["$TURBO_DEFAULT$"],
+      "dependsOn": ["^typecheck"],
+      "outputs": []
     }
   }
 }

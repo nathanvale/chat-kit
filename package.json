@@ -26,7 +26,7 @@
     "check:test-counts": "bun scripts/check-test-counts.ts",
     "check:in-process-functions": "bun scripts/check-in-process-functions.ts",
     "check:template-owned-paths": "bun scripts/check-template-owned-paths.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && turbo run typecheck --filter='@repo/*' --output-logs=errors-only",
     "test:quick": "turbo run test --output-logs=errors-only -- --bail=3",
     "quality:fallow": "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --fail-on-issues --baseline-mode identity --baseline recorded-hits/fallow-dead-code.json --dupes-baseline recorded-hits/fallow-duplicates.json --health-baseline recorded-hits/fallow-health.json",
     "quality:fallow:record-hits": "node_modules/.bin/fallow --format json --quiet --type-aware --type-aware-require complete --save-baseline recorded-hits/fallow-dead-code.json && node_modules/.bin/fallow dupes --format json --quiet --save-baseline recorded-hits/fallow-duplicates.json && node_modules/.bin/fallow health --report-only --complexity --format json --quiet --baseline-mode identity --save-baseline recorded-hits/fallow-health.json && bun --no-install scripts/check-test-only-exports.ts --record && biome format --write recorded-hits",
@@ -76,7 +76,8 @@
   "workspaces": {
     "packages": [
       ".",
-      "packages/*"
+      "packages/*",
+      "apps/*"
     ],
     "catalog": {
       "@changesets/read": "1.0.1",
