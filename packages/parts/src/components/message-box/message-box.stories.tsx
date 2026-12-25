@@ -72,11 +72,11 @@ export const Typing: Story = {
       "When do I plant peas?",
     );
     await expect(args.onSend).not.toHaveBeenCalled();
-    await expect(await pressEnter(words)).toBe(false);
-    await expect(args.onSend).toHaveBeenCalledTimes(1);
-    await expect(words).toHaveValue("When do I plant peas?");
     await userEvent.click(canvas.getByRole("button", { name: "Send" }));
+    await expect(args.onSend).toHaveBeenCalledTimes(1);
+    await expect(await pressEnter(words)).toBe(false);
     await expect(args.onSend).toHaveBeenCalledTimes(2);
+    await expect(words).toHaveValue("When do I plant peas?");
   },
 };
 
