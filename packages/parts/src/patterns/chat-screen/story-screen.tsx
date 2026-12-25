@@ -2,6 +2,7 @@ import { useState } from "react";
 import { expect, fireEvent, screen, userEvent, waitFor } from "storybook/test";
 import type { ChatConnection } from "../../behaviour/connection";
 import { fakeConnection } from "../../behaviour/fake-connection";
+import type { TextSize } from "../../behaviour/text-size";
 import { ChatScreen } from "./chat-screen";
 import {
   drawGardenCard,
@@ -16,6 +17,7 @@ type GardenScreenProps = {
   readonly connection: () => ChatConnection<GardenCard>;
   readonly open?: string | undefined;
   readonly pictures?: boolean;
+  readonly textSize?: TextSize | undefined;
 };
 
 export const textSizeKey = "garden.text-size";
@@ -29,6 +31,7 @@ export function GardenScreen(props: GardenScreenProps) {
       connection={connection}
       open={props.open}
       pictures={props.pictures ?? false}
+      textSize={props.textSize}
       drawCard={drawGardenCard}
       spokenCard={spokenGardenCard}
       storageKey={textSizeKey}

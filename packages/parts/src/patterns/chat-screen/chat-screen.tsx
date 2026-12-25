@@ -10,7 +10,7 @@ import {
   useNarrow,
 } from "../../behaviour/focus";
 import { useHeldControls } from "../../behaviour/press";
-import { useTextSize } from "../../behaviour/text-size";
+import { type TextSize, useTextSize } from "../../behaviour/text-size";
 import { useChat } from "../../behaviour/use-chat";
 import { chatTitleId, TitleBar } from "../../components/title-bar/title-bar";
 import { ChatsList } from "../chats-list/chats-list";
@@ -28,6 +28,7 @@ type ChatScreenProps<Card> = Pick<
   readonly spokenCard?: ((card: Card) => string) | undefined;
   readonly pictures?: boolean;
   readonly storageKey?: string;
+  readonly textSize?: TextSize | undefined;
   readonly aboveList?: ReactNode;
   readonly belowList?: ReactNode;
 };
@@ -42,6 +43,7 @@ export function ChatScreen<Card>({
   spokenCard,
   pictures = false,
   storageKey = "chat.text-size",
+  textSize: sent,
   aboveList,
   belowList,
   ...thread
@@ -51,7 +53,7 @@ export function ChatScreen<Card>({
     { open },
   );
   const message = useOutgoingMessage({ active, busy, send });
-  const [textSize, chooseSize] = useTextSize(storageKey);
+  const [textSize, chooseSize] = useTextSize(storageKey, sent);
   const drawer = useDrawer(useNarrow());
   const announcement = useAnnouncement(active, working, null, spokenCard);
 
