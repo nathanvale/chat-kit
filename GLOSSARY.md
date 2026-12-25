@@ -178,6 +178,18 @@ Which Card a person answered and which choice they made. It is saved with the Me
 **Card choice**:
 Whether a Card is still open, has a chosen answer, or belongs to an earlier moment.
 
+**Clipboard**:
+What the person last copied, words or a Picture, ready to paste into the Message box.
+
+**Shrink**:
+To redraw a Picture smaller as a new file before it is sent, which also drops where it was taken.
+
+**Browser test**:
+A test that runs Parts in a real browser, because drawing, pasting and opening pictures need one.
+
+**Use**:
+How the name of a React hook starts, as in `usePictureIntake`: a Part calls it to take on a Behaviour.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

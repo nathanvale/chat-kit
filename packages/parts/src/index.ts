@@ -14,3 +14,11 @@ export type {
   OutgoingMessage,
   SavedChat,
 } from "./behaviour/connection";
+export {
+  type PictureIntake,
+  usePictureIntake,
+} from "./behaviour/picture-intake";
+export type {
+  PictureIntakeState,
+  PictureRefusal,
+} from "./behaviour/picture-store";
