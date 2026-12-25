@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fireEvent, screen, userEvent, within } from "storybook/test";
 import type { ChatMessage } from "../../behaviour/chat";
 import type { ChatConnection, ChatSnapshot } from "../../behaviour/connection";
+import { fernIdea, herbIdea } from "../../components/idea-card/story-ideas";
 import {
   asked,
   type GardenCard,
@@ -14,6 +15,7 @@ import {
   messageBox,
   motionDone,
   openSavedChat,
+  pressInBrowser,
   quickly,
   replyShown,
   say,
@@ -254,5 +256,84 @@ export const LatePictureAtTheEnd: Story = {
     await expect(Math.max(...farthest)).toBeLessThanOrEqual(1);
     await expect(fromEnd()).toBeLessThanOrEqual(1);
     await expect(screen.queryByRole("button", { name: /^Jump/ })).toBeNull();
+  },
+};
+
+const answeredAtLength = () =>
+  quickly({
+    replies: ({ answer, text }) => {
+      if (answer !== undefined || /more/iu.test(text)) {
+        return [{ kind: "words", text: shadeReply.repeat(8) }];
+      }
+      return [
+        { kind: "words", text: "Which one do you like?" },
+        { kind: "card", card: { kind: "ideas", ideas: [herbIdea, fernIdea] } },
+      ];
+    },
+  });
+
+async function askForIdeas() {
+  await say("Give me an idea");
+  await replyShown();
+  await within(thread()).findByRole("list", { name: "Garden ideas" });
+  await motionDone();
+}
+
+const herbButton = () =>
+  within(thread()).getByRole("button", {
+    name: new RegExp(`${herbIdea.title}$`),
+  });
+
+export const CardChosenWhileTheChatFits: Story = {
+  args: { connection: answeredAtLength },
+  globals: { viewport: { value: "tabletUpright" } },
+  play: async () => {
+    await askForIdeas();
+    await expect(thread().scrollHeight).toBe(thread().clientHeight);
+    await pressInBrowser(herbButton());
+    await soon(() =>
+      expect(thread().scrollHeight).toBeGreaterThan(
+        thread().clientHeight + 200,
+      ),
+    );
+    await replyShown();
+    await expect(fromEnd()).toBeLessThanOrEqual(1);
+    await expect(screen.queryByRole("button", { name: /^Jump/ })).toBeNull();
+  },
+};
+
+export const CardChosenOnAPhone: Story = {
+  ...CardChosenWhileTheChatFits,
+  globals: { viewport: { value: "phone" } },
+  play: async () => {
+    await askForIdeas();
+    await pressInBrowser(herbButton());
+    await replyShown();
+    await expect(fromEnd()).toBeLessThanOrEqual(1);
+  },
+};
+
+export const PressedWithoutSending: Story = {
+  args: { connection: answeredAtLength },
+  globals: { viewport: { value: "tabletUpright" } },
+  play: async () => {
+    await askForIdeas();
+    await say("Tell me more");
+    await soon(() =>
+      expect(within(thread()).getByText("Tell me more")).toBeVisible(),
+    );
+    const link = document.createElement("a");
+    link.href = "#garden";
+    link.addEventListener("click", (event) => event.preventDefault());
+    thread().querySelector(".asked")?.append(link);
+    await fireEvent.click(link);
+    await expect(thread()).toHaveAttribute("data-following", "true");
+    await expect(herbButton()).toHaveAttribute("aria-disabled", "true");
+    await fireEvent.click(herbButton());
+    await expect(thread()).toHaveAttribute("data-following", "false");
+    link.remove();
+    await replyShown();
+    await expect(thread().scrollTop).toBe(0);
+    await expect(screen.getByRole("button", { name: /^Jump/ })).toBeVisible();
   },
 };

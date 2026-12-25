@@ -109,7 +109,7 @@ export function Thread<Card>(props: ThreadProps<Card>) {
         data-settling={onServer() ? "" : undefined}
         ref={follow.box}
         onScroll={follow.onScroll}
-        onClick={follow.onPress}
+        onClickCapture={follow.onPress}
       >
         <div className="messages column" aria-busy={working}>
           {chat.messages.map((message) => (

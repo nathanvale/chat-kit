@@ -67,6 +67,15 @@ export const title = () => screen.getByRole("heading", { level: 1 });
 export const thread = () => screen.getByRole("region", { name: "Chat" });
 export const spoken = () => screen.getByRole("status");
 
+declare global {
+  interface Window {
+    browserPress?: (element: Element) => Promise<void>;
+  }
+}
+
+export const pressInBrowser = (element: Element): Promise<void> =>
+  (window.browserPress ?? userEvent.click)(element);
+
 const patience = { timeout: 8000 };
 
 export const soon = <Found,>(look: () => Found | Promise<Found>) =>

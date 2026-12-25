@@ -16,6 +16,7 @@ export default defineConfig({
       ],
       test: {
         name: theme,
+        setupFiles: [`${import.meta.dirname}/.storybook/browser-press.ts`],
         browser: {
           enabled: true,
           headless: true,
