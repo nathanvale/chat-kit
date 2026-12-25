@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { SideBuild } from "./build-side";
 import { type Choice, choicePaths, choiceFrom } from "./choice";
 import { type Difference, differencesIn } from "./differences";
+import { type DrawnAgain, drawAgain } from "./draw-again";
 import type { Fault } from "./faults";
 import { sourceFolder } from "./folders";
 import { recordSide } from "./record-side";
@@ -50,6 +51,24 @@ function withReasons(
     : [{ kind: "problem", path, reason }, ...found];
 }
 
+async function differencesOf(
+  paths: readonly string[],
+  refusals: readonly Refusal[],
+  recordings: Parameters<typeof differencesIn>[1],
+): Promise<ReadonlyMap<string, readonly Difference[]>> {
+  const left = paths.values();
+  const found = new Map<string, readonly Difference[]>();
+  await Promise.all(
+    Array.from({ length: recordingsAtOnce }, async () => {
+      for (const path of left) {
+        const differences = await differencesIn(path, recordings);
+        found.set(path, withReasons(path, refusals, differences));
+      }
+    }),
+  );
+  return found;
+}
+
 type Comparison = {
   readonly drawn: SideBuild;
   readonly choice: Choice;
@@ -67,37 +86,32 @@ export async function compareSide({
 }: Comparison): Promise<{
   readonly paths: readonly string[];
   readonly differences: readonly Difference[];
+  readonly drawnAgain: readonly DrawnAgain[];
 }> {
   await refuseUnknownScenes(baseline);
-  const seen = join(out, "seen");
-  const refusals = await recordSide({
-    drawn,
-    choice,
-    out: seen,
-    ...(drawn.side === "kit" ? { words: await sourceWordsFrom(baseline) } : {}),
-    ...(fault === undefined ? {} : { fault }),
-  });
+  const words =
+    drawn.side === "kit" ? await sourceWordsFrom(baseline) : undefined;
+  const draw = async (folder: string, only: ReadonlySet<string>) => {
+    const seen = join(folder, "seen");
+    const refusals = await recordSide({
+      drawn,
+      choice,
+      only,
+      out: seen,
+      words,
+      fault,
+    });
+    const pictures = join(folder, "differences");
+    return differencesOf([...only], refusals, { baseline, seen, pictures });
+  };
   const paths = choicePaths(choice);
-  const left = paths.values();
-  const found = new Map<string, readonly Difference[]>();
-  await Promise.all(
-    Array.from({ length: recordingsAtOnce }, async () => {
-      for (const path of left) {
-        found.set(
-          path,
-          await differencesIn(path, {
-            baseline,
-            seen,
-            pictures: join(out, "differences"),
-          }),
-        );
-      }
-    }),
+  const { found, drawnAgain } = await drawAgain(
+    await draw(out, new Set(paths)),
+    (only, turn) => draw(join(out, `again-${String(turn)}`), only),
   );
   return {
     paths,
-    differences: paths.flatMap((path) =>
-      withReasons(path, refusals, found.get(path) ?? []),
-    ),
+    differences: paths.flatMap((path) => found.get(path) ?? []),
+    drawnAgain,
   };
 }

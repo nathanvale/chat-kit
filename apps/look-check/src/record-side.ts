@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { type SideBuild, buildSide } from "./build-side";
 import { folderChecksum } from "./checksums";
-import type { Choice } from "./choice";
+import { type Choice, choicePaths } from "./choice";
 import type { Fault } from "./faults";
 import { type Refusal, recordScenes } from "./record-scenes";
 import type { SourceWords } from "./source-words";
@@ -35,14 +35,16 @@ type SideRecording = {
   readonly drawn: SideBuild;
   readonly choice: Choice;
   readonly out: string;
-  readonly words?: SourceWords;
-  readonly fault?: Fault;
+  readonly only?: ReadonlySet<string>;
+  readonly words?: SourceWords | undefined;
+  readonly fault?: Fault | undefined;
 };
 
 export async function recordSide({
   drawn,
   choice,
   out,
+  only = new Set(choicePaths(choice)),
   words,
   fault,
 }: SideRecording): Promise<readonly Refusal[]> {
@@ -61,6 +63,7 @@ export async function recordSide({
         address: new URL("/side.html", pages.url).href,
         out,
         choice,
+        only,
         words,
         fault,
       });

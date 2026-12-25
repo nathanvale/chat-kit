@@ -34,6 +34,7 @@ type Recording = {
   readonly address: string;
   readonly out: string;
   readonly choice: Choice;
+  readonly only: ReadonlySet<string>;
   readonly words: SourceWords | undefined;
   readonly fault: Fault | undefined;
 };
@@ -91,14 +92,18 @@ async function orRefuse(
 }
 
 async function recordScene(
-  { browser, address, out, choice, words, fault, refusals }: Desk,
+  { browser, address, out, choice, only, words, fault, refusals }: Desk,
   scene: SceneName,
   device: DeviceName,
   theme: Theme,
 ): Promise<void> {
+  const sizes = choice.sizes.filter((size) =>
+    only.has(scenePath(scene, device, theme, size)),
+  );
+  if (sizes.length === 0) return;
   const context = await buildDevice(browser, device, theme);
   try {
-    for (const size of choice.sizes) {
+    for (const size of sizes) {
       const name = scenePath(scene, device, theme, size);
       await orRefuse(refusals, [name], async () => {
         const opened = await buildScene(context, address, scene, size, words);
@@ -166,17 +171,20 @@ async function recordControl(
 }
 
 async function recordControls(
-  { browser, address, out, words, refusals }: Desk,
+  { browser, address, out, only, words, refusals }: Desk,
   scene: SceneName,
   device: DeviceName,
   theme: Theme,
 ): Promise<void> {
-  const here = controls.filter(
-    (control) => control.scene === scene && control.devices.includes(device),
-  );
-  if (here.length === 0) return;
   const pathsOf = ({ name, states }: Control) =>
     states.map((state) => controlPath(name, device, theme, state));
+  const here = controls.filter(
+    (control) =>
+      control.scene === scene &&
+      control.devices.includes(device) &&
+      pathsOf(control).some((path) => only.has(path)),
+  );
+  if (here.length === 0) return;
   const context = await buildDevice(browser, device, theme);
   try {
     await orRefuse(refusals, here.flatMap(pathsOf), async () => {

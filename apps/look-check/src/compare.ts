@@ -22,7 +22,7 @@ await runCommand(async () => {
   const choice = choiceFrom(values);
   const baseline = await baselineFolder(process.env.SOURCE_RECORDING);
   const out = emptyOutFolder(values.out, baseline);
-  const { paths, differences } = await compareSide({
+  const { paths, differences, drawnAgain } = await compareSide({
     drawn,
     choice,
     baseline,
@@ -34,10 +34,11 @@ await runCommand(async () => {
     choice,
     paths,
     differences,
+    drawnAgain,
   });
   const wrong = new Set(differences.map(({ path }) => path)).size;
   process.stdout.write(
-    `${String(wrong)} of ${String(paths.length)} drawings differ. Report: ${file}\n`,
+    `${String(wrong)} of ${String(paths.length)} drawings differ, ${String(drawnAgain.length)} drawn again. Report: ${file}\n`,
   );
   return differences.length === 0;
 });

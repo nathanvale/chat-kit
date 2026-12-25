@@ -253,6 +253,9 @@ To draw one Side and set it beside the Baseline, page code by page code, Measure
 **Difference**:
 One place where the drawn Side and the Baseline disagree, such as a missing Scene, a changed line, a Measurement or a picture.
 
+**Draw again**:
+To repeat a drawing whose only Difference is a few stray pixels. It passes only when a later try matches the Baseline exactly, and the report names it either way.
+
 **Prove**:
 To plant one small Fault at a time and show that Compare reports it and nothing else.
 

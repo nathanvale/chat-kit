@@ -68,7 +68,7 @@ await runCommand(async () => {
   let proven = true;
   for (const { name, fault, expected } of proofs) {
     const out = join(all, name.replaceAll(" ", "-"));
-    const { paths, differences } = await compareSide({
+    const { paths, differences, drawnAgain } = await compareSide({
       drawn,
       choice,
       baseline,
@@ -81,6 +81,7 @@ await runCommand(async () => {
       choice,
       paths,
       differences,
+      drawnAgain,
     });
     const found = differences.map(told);
     const right = Bun.deepEquals(found.toSorted(), expected.toSorted());

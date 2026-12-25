@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import type { Choice } from "./choice";
 import type { Difference } from "./differences";
+import type { DrawnAgain } from "./draw-again";
 
 type Report = {
   readonly side: string;
@@ -8,6 +9,7 @@ type Report = {
   readonly choice: Choice;
   readonly paths: readonly string[];
   readonly differences: readonly Difference[];
+  readonly drawnAgain: readonly DrawnAgain[];
 };
 
 const mostLines = 60;
@@ -36,7 +38,7 @@ function told(difference: Difference): string {
   }
 }
 
-function markdown({ side, paths, differences }: Report): string {
+function markdown({ side, paths, differences, drawnAgain }: Report): string {
   const wrong = new Set(differences.map(({ path }) => path));
   const kinds = Map.groupBy(differences, ({ kind }) => kind);
   const lines = [
@@ -48,6 +50,10 @@ function markdown({ side, paths, differences }: Report): string {
     "",
     ...[...kinds].map(([kind, all]) => `- ${kind}: ${String(all.length)}`),
     "",
+    ...drawnAgain.map(
+      ({ path, pixels, tries, matched }) =>
+        `- ${path}, drawn again: ${String(pixels)} pixels differed at first, and it ${matched ? "matched exactly" : "never matched"} in ${String(tries)} more tries`,
+    ),
     ...differences
       .slice(0, mostLines)
       .map(
