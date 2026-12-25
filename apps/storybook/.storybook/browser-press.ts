@@ -1,3 +1,9 @@
 import { userEvent } from "vitest/browser";
 
-window.browserPress = (element) => userEvent.click(element);
+declare global {
+  interface Window {
+    browserPress?: (element: Element) => Promise<void>;
+  }
+}
+
+window.browserPress = (element: Element) => userEvent.click(element);

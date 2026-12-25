@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type FormEvent, useState } from "react";
-import { expect, fireEvent, fn, userEvent, waitFor } from "storybook/test";
+import {
+  expect,
+  fireEvent,
+  fn,
+  spyOn,
+  userEvent,
+  waitFor,
+} from "storybook/test";
 import { usePictureIntake } from "../../behaviour/picture-intake";
 import { drawnPicture } from "../picture-preview/story-picture";
 import { MessageBox } from "./message-box";
@@ -139,11 +146,10 @@ export const SendsAPictureWithoutWords: Story = {
 export const WaitsWhileAdding: Story = {
   args: { draft: "Is this leaf healthy?" },
   beforeEach: () => {
-    const open = window.createImageBitmap;
-    window.createImageBitmap = () => new Promise(() => undefined);
-    return () => {
-      window.createImageBitmap = open;
-    };
+    const opening = spyOn(window, "createImageBitmap").mockReturnValue(
+      new Promise(() => undefined),
+    );
+    return () => opening.mockRestore();
   },
   play: async (shown) => {
     await choose(shown, await drawnPicture("leaf.png"));

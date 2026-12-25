@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import type { OutgoingMessage } from "../../behaviour/connection";
 import { fernIdea, herbIdea } from "../../components/idea-card/story-ideas";
 import { drawnPicture } from "../../components/picture-preview/story-picture";
