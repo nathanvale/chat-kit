@@ -1,0 +1,30 @@
+.top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  padding: max(0.4em, env(safe-area-inset-top, 0px)) 0.75em 0.4em;
+  background: var(--ground);
+  view-transition-name: top-ground;
+}
+
+.top-title {
+  flex: 1 1 8em;
+  min-inline-size: 0;
+  margin: 0;
+  font-size: 0.9375em;
+  font-weight: 510;
+  line-height: 1.333;
+}
+
+.only-narrow {
+  display: none;
+}
+
+@media (max-width: 62em) {
+  .only-narrow {
+    display: inline-grid;
+  }
+}

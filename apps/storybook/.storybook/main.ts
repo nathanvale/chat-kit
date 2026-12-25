@@ -11,10 +11,7 @@ const config: StorybookConfig = {
     menuOnboardingChecklist: false,
   },
   framework: "@storybook/react-vite",
-  stories: [
-    "../../../packages/parts/src/**/*.stories.tsx",
-    "../src/**/*.stories.tsx",
-  ],
+  stories: ["../../../packages/parts/src/**/*.stories.tsx"],
   addons: [
     "@storybook/addon-docs",
     "@storybook/addon-a11y",

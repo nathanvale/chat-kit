@@ -1,0 +1,27 @@
+.spinner {
+  flex: none;
+  inline-size: 0.95em;
+  block-size: 0.95em;
+  border: 0.14em solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 800ms linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.spinner-large {
+  inline-size: 2em;
+  block-size: 2em;
+  border-width: 0.16em;
+}
