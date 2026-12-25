@@ -178,8 +178,6 @@ Which Card a person answered and which choice they made. It is saved with the Me
 **Card choice**:
 Whether a Card is still open, has a chosen answer, or belongs to an earlier moment.
 
-||||||| 825ec1a
-
 **Story**:
 One Part drawn in one state in the Storybook, with any checks that belong to that state.
 
