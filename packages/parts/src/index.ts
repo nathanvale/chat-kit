@@ -65,3 +65,8 @@ export { Notice } from "./components/notice/notice";
 export { TextSizeControl } from "./components/text-size-control/text-size-control";
 export { TitleBar } from "./components/title-bar/title-bar";
 export { WorkingLine } from "./components/working-line/working-line";
+export {
+  PictureCard,
+  type PictureCardAction,
+} from "./components/picture-card/picture-card";
+export { QuickReplies } from "./components/quick-replies/quick-replies";

@@ -1,14 +1,13 @@
+import { drawnPicture } from "../picture-card/story-pictures";
 import type { Idea } from "./idea-card";
 
-function drawnPicture(drawing: string): string {
-  return `data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">${drawing}</svg>`,
-  )}`;
-}
-
-const herbPicture = drawnPicture(
-  '<rect width="160" height="160" fill="#cfe3c4"/><path d="M80 110V50M80 80q-30-5-32-32q30 2 32 32M80 66q28-6 30-30q-28 2-30 30" fill="#4f7a45" stroke="#4f7a45" stroke-width="5"/><path d="M48 104h64l-9 40H57z" fill="#b9693f"/>',
-);
+const herbPicture = drawnPicture({
+  alt: "Herbs in a clay pot",
+  width: 160,
+  height: 160,
+  shapes:
+    '<rect width="160" height="160" fill="#cfe3c4"/><path d="M80 110V50M80 80q-30-5-32-32q30 2 32 32M80 66q28-6 30-30q-28 2-30 30" fill="#4f7a45" stroke="#4f7a45" stroke-width="5"/><path d="M48 104h64l-9 40H57z" fill="#b9693f"/>',
+});
 
 export const herbIdea: Idea = {
   id: "herbs",
@@ -33,12 +32,7 @@ export const leafIdea: Idea = {
 
 export const pictureIdea: Idea = {
   ...herbIdea,
-  picture: {
-    src: herbPicture,
-    alt: "Herbs in a clay pot",
-    width: 160,
-    height: 160,
-  },
+  picture: herbPicture,
 };
 
 export const longIdea: Idea = {
