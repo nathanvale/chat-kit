@@ -203,9 +203,10 @@ export function chatStore<Card>(
 
   function sent(session: string): void {
     const snapshot = stored.opened.get(session);
+    const arrived = stored.notes.get(session)?.sending === null;
     change({
       busy: false,
-      ...(snapshot === undefined
+      ...(snapshot === undefined || arrived
         ? {}
         : {
             opened: new Map(stored.opened).set(session, {
