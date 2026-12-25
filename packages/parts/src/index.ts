@@ -1,13 +1,15 @@
-export type {
-  CardAnswer,
-  CardChoice,
-  CardTurn,
-  Chat,
-  ChatMessage,
-  ChatWords,
-  MessageContent,
-  Picture,
+export {
+  type CardAnswer,
+  type CardChoice,
+  type CardTurn,
+  type Chat,
+  type ChatMessage,
+  type ChatWords,
+  type MessageContent,
+  newMessagesFrom,
+  type Picture,
 } from "./behaviour/chat";
+export type { Clock } from "./behaviour/clock";
 export type {
   ChatConnection,
   ChatSnapshot,
@@ -18,7 +20,6 @@ export type {
 export {
   type FakeChat,
   type FakeConnection,
-  type FakeConnectionClock,
   type FakeConnectionOptions,
   fakeConnection,
   type ReplyStep,
@@ -32,3 +33,4 @@ export type {
   PictureIntakeState,
   PictureRefusal,
 } from "./behaviour/picture-store";
+export { type ChatState, useChat } from "./behaviour/use-chat";

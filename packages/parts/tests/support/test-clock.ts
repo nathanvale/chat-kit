@@ -1,6 +1,6 @@
-import type { FakeConnectionClock } from "../../src";
+import type { Clock } from "../../src";
 
-export type TestClock = FakeConnectionClock & {
+export type TestClock = Clock & {
   readonly advance: (milliseconds: number) => void;
   readonly waiting: () => number;
 };

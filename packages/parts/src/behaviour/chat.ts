@@ -72,3 +72,93 @@ export type CardTurn = {
   readonly busy: boolean;
   readonly choose: (choice: string, text: string) => void;
 };
+
+const newChatTitle = "New chat";
+
+export function chatTitle(text: string): string {
+  return text.slice(0, 60) || newChatTitle;
+}
+
+export function newChat<Card>(id: string): Chat<Card> {
+  return {
+    id,
+    session: null,
+    state: "new",
+    waitingFor: null,
+    step: null,
+    title: newChatTitle,
+    messages: [],
+    sending: null,
+    failure: null,
+  };
+}
+
+function askedText<Card>(messages: readonly ChatMessage<Card>[]): string {
+  const asked = messages.find((message) => message.kind === "asked");
+  return (asked?.content ?? [])
+    .flatMap((content) => (content.kind === "words" ? [content.text] : []))
+    .join(" ");
+}
+
+export function withMessages<Card>(
+  chat: Chat<Card>,
+  messages: readonly ChatMessage<Card>[],
+): Chat<Card> {
+  const asked = askedText(messages);
+  return {
+    ...chat,
+    title: asked.length > 0 ? chatTitle(asked) : chat.title,
+    messages,
+  };
+}
+
+export function chatFrom<Card>(session: string, title: string): Chat<Card> {
+  return { ...newChat<Card>(session), session, title, state: "saved" };
+}
+
+export function readerFailure(text: string): string {
+  return text.replace(/^(Error:\s*)+/, "");
+}
+
+export function newMessagesFrom<Card>(
+  seen: ReadonlySet<string>,
+  messages: readonly ChatMessage<Card>[],
+): readonly ChatMessage<Card>[] {
+  return messages.filter((message) => !seen.has(message.id));
+}
+
+export function readerMessageCount<Card>(
+  messages: readonly ChatMessage<Card>[],
+): number {
+  return messages.filter((message) => message.kind === "asked").length;
+}
+
+export function askedMessage(
+  sent: Pick<Sending, "id" | "text" | "picture" | "answer">,
+): Extract<ChatMessage<never>, { readonly kind: "asked" }> {
+  const { id, text, picture, answer } = sent;
+  const content: MessageContent<never>[] = [];
+  if (text.length > 0) {
+    content.push({ kind: "words", id: `${id}-words`, text });
+  }
+  if (picture !== undefined) {
+    content.push({ kind: "picture", id: `${id}-picture`, picture });
+  }
+  return {
+    kind: "asked",
+    id,
+    content,
+    ...(answer === undefined ? {} : { answer }),
+  };
+}
+
+export function threadMessages<Card>(
+  chat: Chat<Card>,
+): readonly ChatMessage<Card>[] {
+  const { messages, sending, failure } = chat;
+  const waiting =
+    sending !== null && readerMessageCount(messages) <= sending.after
+      ? [{ ...askedMessage(sending), sending: true }]
+      : [];
+  return [...messages, ...waiting, ...(failure === null ? [] : [failure])];
+}

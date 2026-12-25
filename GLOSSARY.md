@@ -211,6 +211,15 @@ A test that runs Parts in a real browser, because drawing, pasting and opening p
 **Use**:
 How the name of a React hook starts, as in `usePictureIntake`: a Part calls it to take on a Behaviour.
 
+**New chat**:
+A Chat in which nothing has been sent yet. The Connection does not know it, so it has no session.
+
+**Reader**:
+The person using a Chat: who asks, chooses on Cards and reads the replies.
+
+**Browser page**:
+The page a test draws Parts on. It is held in memory, unless the test is a Browser test.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->
