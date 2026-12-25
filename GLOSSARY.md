@@ -172,6 +172,36 @@ The Chats list on a narrow screen, opened over the Thread.
 **Chat words**:
 The words a project gives the Parts: its name, greeting, placeholder and notes.
 
+**Scene**:
+One made-up moment of a chat that the Look check draws and records, such as an empty Chat or a reply half way in.
+
+**Side**:
+Which chat the Look check draws: the source chat or the Kit.
+
+**Kit**:
+This repository's own chat, built from the Parts, as the Look check draws it.
+
+**Control**:
+Something in a Scene a person can press or type in, recorded at rest, hovered, focused, pressed and disabled.
+
+**Device**:
+A screen size the Look check draws each Scene on: phone, tablet or desktop.
+
+**Theme**:
+Light or dark, as the Device asks for it.
+
+**Measurement**:
+The page code, sizes, colours and motion settings the Look check reads from a Scene.
+
+**Recording**:
+Everything the Look check keeps from one Side: a picture and Measurements for each Scene and Control. A Recording is never replaced.
+
+**Still scene**:
+A Scene with every animation finished or held at its start, so two Recordings of it match.
+
+**Checksum**:
+A short code worked out from a file's contents, which shows whether a Recording has changed.
+
 **Message content**:
 One thing inside a Message: words, a Picture or a Card. A Message holds several, in order.
 
@@ -210,6 +240,33 @@ A test that runs Parts in a real browser, because drawing, pasting and opening p
 
 **Use**:
 How the name of a React hook starts, as in `usePictureIntake`: a Part calls it to take on a Behaviour.
+
+**Scene choice**:
+Which Scenes, Devices, Themes and text sizes one run of the Look check draws. Without one it draws every Scene.
+
+**Baseline**:
+The Recording of the source chat that the Kit is held to. It never changes, so nobody updates it to make a Difference go away.
+
+**Compare**:
+To draw one Side and set it beside the Baseline, page code by page code, Measurement by Measurement and pixel by pixel.
+
+**Difference**:
+One place where the drawn Side and the Baseline disagree, such as a missing Scene, a changed line, a Measurement or a picture.
+
+**Left behind on purpose**:
+A named element of the source chat that the Kit does not carry, with its reason. Compare takes only that element out of the source's page code, and every report lists it.
+
+**Fixed on purpose**:
+One attribute of one element that the Kit changed after the move, with its source value, its Kit value and its reason. Every report lists it.
+
+**Draw again**:
+To repeat a drawing whose only Difference is a few stray pixels. It passes only when a later try matches the Baseline exactly, and the report names it either way.
+
+**Prove**:
+To plant one small Fault at a time and show that Compare reports it and nothing else.
+
+**Fault**:
+A wrong thing planted on purpose, such as a one pixel move, to show that a check would catch it.
 
 **New chat**:
 A Chat in which nothing has been sent yet. The Connection does not know it, so it has no session.

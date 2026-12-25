@@ -1,0 +1,36 @@
+{
+  "name": "@repo/look-check",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/record.ts",
+  "scripts": {
+    "record": "bun src/record.ts",
+    "compare": "bun src/compare.ts",
+    "compare:quick": "bun src/compare.ts --device tablet-upright --theme light --size standard",
+    "prove": "bun src/prove.ts",
+    "test": "test-run tests",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@repo/parts": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@repo/test-support": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/redact": "0.3.1",
+    "@types/pngjs": "6.0.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "pixelmatch": "8.0.0",
+    "playwright": "1.65.2",
+    "pngjs": "7.0.0",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.1"
+  }
+}
