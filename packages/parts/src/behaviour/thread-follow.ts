@@ -113,6 +113,7 @@ export function useThreadFollow(
   growth: string,
   restart: string,
   place: string,
+  dockGrows = false,
 ) {
   const box = useRef<HTMLElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -217,6 +218,7 @@ export function useThreadFollow(
     });
     let nextFrame = 0;
     watch.observe(content);
+    if (dockGrows && box.current !== null) watch.observe(box.current);
     return () => {
       window.clearTimeout(nextFrame);
       watch.disconnect();

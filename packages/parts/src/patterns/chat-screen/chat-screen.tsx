@@ -12,6 +12,10 @@ import {
   useEscape,
   useNarrow,
 } from "../../behaviour/focus";
+import {
+  type PictureIntake,
+  usePictureIntake,
+} from "../../behaviour/picture-intake";
 import { useHeldControls } from "../../behaviour/press";
 import { useTextSize } from "../../behaviour/text-size";
 import { focusSend } from "../../behaviour/thread-follow";
@@ -29,6 +33,7 @@ type ChatScreenProps<Card> = Pick<
   readonly connection: ChatConnection<Card>;
   readonly open?: string | undefined;
   readonly spokenCard?: ((card: Card) => string) | undefined;
+  readonly pictures?: boolean;
   readonly storageKey?: string;
   readonly aboveList?: ReactNode;
   readonly belowList?: ReactNode;
@@ -37,12 +42,22 @@ type ChatScreenProps<Card> = Pick<
 const messageBoxId = "message-box";
 const noStarters: readonly string[] = [];
 
+function outgoingPicture(
+  taken: ReturnType<PictureIntake["take"]>,
+): Pick<OutgoingMessage, "picture"> {
+  if (taken.kind !== "taken") return {};
+  const { file, preview } = taken.picture;
+  const { alt, width, height } = preview;
+  return { picture: { file, alt, width, height } };
+}
+
 export function ChatScreen<Card>({
   words,
   starters = noStarters,
   connection,
   open,
   spokenCard,
+  pictures = false,
   storageKey = "chat.text-size",
   aboveList,
   belowList,
@@ -53,6 +68,7 @@ export function ChatScreen<Card>({
     { open },
   );
   const [draft, setDraft] = useState("");
+  const intake = usePictureIntake();
   const [textSize, chooseSize] = useTextSize(storageKey);
   const drawer = useDrawer(useNarrow());
   const announcement = useAnnouncement(active, working, null, spokenCard);
@@ -82,15 +98,20 @@ export function ChatScreen<Card>({
 
   async function sendOrPutBack(message: OutgoingMessage) {
     const sent = await send(message);
-    if (!sent) setDraft((now) => (now.length === 0 ? message.text : now));
+    if (sent) return;
+    setDraft((now) => (now.length === 0 ? message.text : now));
+    if (message.picture !== undefined) intake.putBack();
   }
 
   function sendDraft(event: FormEvent) {
     event.preventDefault();
-    if (busy || draft.trim().length === 0) return;
-    const text = draft;
+    if (busy) return;
+    const taken = intake.take();
+    if (taken.kind === "still-adding") return;
+    if (taken.kind === "none" && draft.trim().length === 0) return;
+    const message = { text: draft, ...outgoingPicture(taken) };
     setDraft("");
-    focusSend(empty, () => void sendOrPutBack({ text }), messageBoxId);
+    focusSend(empty, () => void sendOrPutBack(message), messageBoxId);
   }
 
   function ask(text: string, answer?: CardAnswer) {
@@ -144,6 +165,7 @@ export function ChatScreen<Card>({
           onSend={sendDraft}
           onAsk={ask}
           ideas={starters}
+          pictures={pictures ? intake : undefined}
         />
       </main>
       <p className="sr-only" role="status">

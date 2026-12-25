@@ -15,6 +15,7 @@ import {
 type GardenScreenProps = {
   readonly connection: () => ChatConnection<GardenCard>;
   readonly open?: string | undefined;
+  readonly pictures?: boolean;
 };
 
 export const textSizeKey = "garden.text-size";
@@ -27,6 +28,7 @@ export function GardenScreen(props: GardenScreenProps) {
       starters={gardenStarters}
       connection={connection}
       open={props.open}
+      pictures={props.pictures ?? false}
       drawCard={drawGardenCard}
       spokenCard={spokenGardenCard}
       storageKey={textSizeKey}
