@@ -30,7 +30,7 @@ const { chatScreen, welcomeScreen, savedChatScreen, ChatsList, emptyCard } =
   sourceChat();
 
 const quietReader = {
-  name: "Fern",
+  name: "Reader",
   card: emptyCard,
   shelf: [],
   once: { firstQuestions: "answered", noteSeen: true },

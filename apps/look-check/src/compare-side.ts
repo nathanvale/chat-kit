@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { SideBuild } from "./build-side";
-import { type Choice, choicePaths, sceneChoice } from "./choice";
+import { type SceneChoice, choicePaths, sceneChoice } from "./choice";
 import { type Difference, differencesIn } from "./differences";
 import { type DrawAgainReport, drawAgain } from "./draw-again";
 import type { Fault } from "./faults";
@@ -73,7 +73,7 @@ async function differencesOf(
 
 type Comparison = {
   readonly drawn: SideBuild;
-  readonly choice: Choice;
+  readonly choice: SceneChoice;
   readonly baseline: string;
   readonly out: string;
   readonly fault?: Fault;

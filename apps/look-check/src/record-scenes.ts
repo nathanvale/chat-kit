@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { Browser, Page, PageScreenshotOptions } from "playwright";
 import { type Control, controls, holdControl } from "./controls";
-import { type Choice, controlPath, scenePath } from "./choice";
+import { type SceneChoice, controlPath, scenePath } from "./choice";
 import type { DeviceName, Theme } from "./devices";
 import type { Fault } from "./faults";
 import { sourcePicture } from "./fixed-colour";
@@ -26,11 +26,11 @@ const mostPictures = 6;
 
 type Clip = NonNullable<PageScreenshotOptions["clip"]>;
 
-type Recording = {
+type RecordScenesOptions = {
   readonly openBrowser: () => Promise<Browser>;
   readonly address: string;
   readonly out: string;
-  readonly choice: Choice;
+  readonly choice: SceneChoice;
   readonly only: ReadonlySet<string>;
   readonly words: SourceWords | undefined;
   readonly fault: Fault | undefined;
@@ -39,7 +39,7 @@ type Recording = {
 
 export type Refusal = { readonly path: string; readonly reason: string };
 
-type Desk = Omit<Recording, "openBrowser"> & {
+type Desk = Omit<RecordScenesOptions, "openBrowser"> & {
   readonly browser: Browser;
   readonly refusals: Refusal[];
 };
@@ -222,14 +222,29 @@ async function recordShare(
   for (const recordPart of share) await recordPart(desk);
 }
 
+async function openBrowsers(
+  openBrowser: () => Promise<Browser>,
+): Promise<readonly Browser[]> {
+  const opened = await Promise.allSettled(
+    Array.from({ length: browsersAtOnce }, openBrowser),
+  );
+  const browsers = opened.flatMap((each) =>
+    each.status === "fulfilled" ? [each.value] : [],
+  );
+  const refused = opened.find((each) => each.status === "rejected");
+  if (refused === undefined) return browsers;
+  await Promise.all(browsers.map((browser) => browser.close()));
+  throw refused.reason;
+}
+
 export async function recordScenes({
   openBrowser,
-  ...recording
-}: Recording): Promise<{
+  ...options
+}: RecordScenesOptions): Promise<{
   readonly chrome: string;
   readonly refusals: readonly Refusal[];
 }> {
-  const { choice, fault } = recording;
+  const { choice, fault } = options;
   const leftOut = fault?.plant === "leave the scene out" ? fault.scene : null;
   const work = choice.scenes
     .filter((scene) => scene !== leftOut)
@@ -242,14 +257,12 @@ export async function recordScenes({
       ),
     );
   const refusals: Refusal[] = [];
-  const browsers = await Promise.all(
-    Array.from({ length: browsersAtOnce }, openBrowser),
-  );
+  const browsers = await openBrowsers(openBrowser);
   try {
     await Promise.all(
       browsers.map((browser, turn) =>
         recordShare(
-          { ...recording, browser, refusals },
+          { ...options, browser, refusals },
           work.filter((_, place) => place % browsersAtOnce === turn),
         ),
       ),

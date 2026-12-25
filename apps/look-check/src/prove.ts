@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { type Choice, choicePaths } from "./choice";
+import { type SceneChoice, choicePaths } from "./choice";
 import { compareSide, sideChoice } from "./compare-side";
 import type { Difference } from "./differences";
 import { type Fault, faults } from "./faults";
@@ -13,7 +13,7 @@ const choice = {
   devices: ["tablet-upright"],
   themes: ["light"],
   sizes: ["standard"],
-} as const satisfies Choice;
+} as const satisfies SceneChoice;
 
 const drawing = "scenes/short-talk/tablet-upright-light-standard";
 const drawer = "scenes/drawer-open/tablet-upright-light-standard";
