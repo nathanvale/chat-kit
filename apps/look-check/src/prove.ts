@@ -9,18 +9,20 @@ import { writeReport } from "./report";
 import { runCommand } from "./run-command";
 
 const choice = {
-  scenes: ["empty", "short-talk", "failed"],
+  scenes: ["empty", "short-talk", "failed", "drawer-open"],
   devices: ["tablet-upright"],
   themes: ["light"],
   sizes: ["standard"],
 } as const satisfies Choice;
 
 const drawing = "scenes/short-talk/tablet-upright-light-standard";
+const drawer = "scenes/drawer-open/tablet-upright-light-standard";
 
 const proofs: readonly {
   readonly name: string;
   readonly fault?: Fault;
   readonly expected: readonly string[];
+  readonly onlySide?: "kit";
 }[] = [
   { name: "no fault", expected: [] },
   {
@@ -47,6 +49,29 @@ const proofs: readonly {
     expected: [`${drawing}: page code`],
   },
   {
+    name: "another ink in the open row",
+    fault: faults["another ink in the open row"],
+    expected: [
+      `${drawer}: measurement measured .side-row[aria-current] styles color`,
+      `${drawer}: measurement measured .side-row[aria-current] styles outline-color`,
+      `${drawer}: picture`,
+    ],
+  },
+  {
+    name: "another fill in the open row",
+    fault: faults["another fill in the open row"],
+    expected: [
+      `${drawer}: measurement measured .side-row[aria-current] styles background-color`,
+    ],
+    onlySide: "kit",
+  },
+  {
+    name: "an underline that comes with the fix",
+    fault: faults["an underline that comes with the fix"],
+    expected: [`${drawer}: missing`],
+    onlySide: "kit",
+  },
+  {
     name: "one missing scene",
     fault: faults["one missing scene"],
     expected: choicePaths({ ...choice, scenes: ["short-talk"] }).map(
@@ -68,7 +93,8 @@ await runCommand(async () => {
   const baseline = await baselineFolder(process.env.SOURCE_RECORDING);
   const all = emptyOutFolder(values.out, baseline);
   let proven = true;
-  for (const { name, fault, expected } of proofs) {
+  for (const { name, fault, expected, onlySide } of proofs) {
+    if (onlySide !== undefined && onlySide !== drawn.side) continue;
     const out = join(all, name.replaceAll(" ", "-"));
     const { paths, differences, drawnAgain } = await compareSide({
       drawn,
