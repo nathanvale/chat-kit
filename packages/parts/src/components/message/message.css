@@ -1,0 +1,25 @@
+.asked {
+  align-self: flex-end;
+  max-inline-size: 70%;
+  margin: 0;
+  padding: 0.625em 1em;
+  border-radius: 1.375em;
+  line-height: 1.5;
+  background: var(--raised);
+  white-space: pre-wrap;
+}
+
+.said {
+  margin: 0;
+  white-space: pre-wrap;
+  text-wrap: pretty;
+}
+
+.asked[data-sending="true"] {
+  opacity: 0.7;
+}
+
+.said[data-revealing],
+.said[data-paced] {
+  text-wrap: wrap;
+}
