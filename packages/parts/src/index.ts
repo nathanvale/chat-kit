@@ -48,17 +48,17 @@ export { ChatRow } from "./components/chat-row/chat-row";
 export type { Idea } from "./components/idea-card/idea-card";
 export { IdeaCards } from "./components/idea-cards/idea-cards";
 export { JumpArrow } from "./components/jump-arrow/jump-arrow";
-export { Message } from "./components/message/message";
 export { MessageBox } from "./components/message-box/message-box";
+export { Message } from "./components/message/message";
 export { Notice } from "./components/notice/notice";
-export { TextSizeControl } from "./components/text-size-control/text-size-control";
-export { TitleBar } from "./components/title-bar/title-bar";
-export { WorkingLine } from "./components/working-line/working-line";
 export {
   PictureCard,
   type PictureCardAction,
 } from "./components/picture-card/picture-card";
 export { QuickReplies } from "./components/quick-replies/quick-replies";
+export { TextSizeControl } from "./components/text-size-control/text-size-control";
+export { TitleBar } from "./components/title-bar/title-bar";
+export { WorkingLine } from "./components/working-line/working-line";
 export { ChatScreen } from "./patterns/chat-screen/chat-screen";
 export { ChatsList } from "./patterns/chats-list/chats-list";
 export { LoadingThread } from "./patterns/loading-thread/loading-thread";
