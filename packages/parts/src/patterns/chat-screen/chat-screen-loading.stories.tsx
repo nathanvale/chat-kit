@@ -12,31 +12,31 @@ import {
   wholeScreen,
 } from "./story-screen";
 
-const historyAfter = 1200;
-const sendAfter = 2500;
-
-const passed = (milliseconds: number) =>
-  new Promise<void>((settle) => setTimeout(settle, milliseconds));
-
-function slowConnection(): ChatConnection<GardenCard> {
+function heldConnection() {
   const connection = quickly();
-  return {
+  const history = Promise.withResolvers<void>();
+  const sending = Promise.withResolvers<void>();
+  const held: ChatConnection<GardenCard> = {
     ...connection,
     sendMessage: async (session, message) => {
-      await passed(sendAfter);
+      await sending.promise;
       await connection.sendMessage(session, message);
     },
     followChat: async function* (session, signal) {
-      await passed(historyAfter);
+      await history.promise;
       yield* connection.followChat(session, signal);
     },
+  };
+  return {
+    held,
+    historyArrives: () => history.resolve(),
+    messageArrives: () => sending.resolve(),
   };
 }
 
 const meta = {
   ...wholeScreen,
   title: "Patterns/Chat screen/Loading",
-  args: { connection: slowConnection, open: "weeks" },
 } satisfies Meta<typeof GardenScreen>;
 
 export default meta;
@@ -51,7 +51,9 @@ const askedTexts = () =>
   [...document.querySelectorAll(".asked")].map((asked) => asked.textContent);
 
 export const SentBeforeTheHistory: Story = {
-  play: async () => {
+  play: async ({ mount }) => {
+    const { held, historyArrives, messageArrives } = heldConnection();
+    await mount(<GardenScreen connection={() => held} open="weeks" />);
     await say(question);
     await soon(() => expect(askedTexts()).toEqual([question]));
     const timesShown = new Set<number>();
@@ -67,7 +69,9 @@ export const SentBeforeTheHistory: Story = {
       subtree: true,
     });
     try {
+      historyArrives();
       await soon(() => expect(askedTexts().length).toBe(13));
+      messageArrives();
       await soon(() => expect(spoken()).toHaveTextContent(reply));
       await replyShown();
     } finally {

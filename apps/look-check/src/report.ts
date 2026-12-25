@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { Choice } from "./choice";
+import type { SceneChoice } from "./choice";
 import type { Difference } from "./differences";
 import type { DrawAgainReport } from "./draw-again";
 import { fixedOnPurpose } from "./fixed-on-purpose";
@@ -8,7 +8,7 @@ import { leftBehindOnPurpose } from "./left-behind";
 type Report = {
   readonly side: string;
   readonly baseline: string;
-  readonly choice: Choice;
+  readonly choice: SceneChoice;
   readonly paths: readonly string[];
   readonly differences: readonly Difference[];
   readonly drawnAgain: readonly DrawAgainReport[];

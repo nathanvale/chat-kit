@@ -1,8 +1,16 @@
 import { useState } from "react";
-import { expect, fireEvent, screen, userEvent, waitFor } from "storybook/test";
+import {
+  expect,
+  fireEvent,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from "storybook/test";
 import type { ChatConnection } from "../../behaviour/connection";
 import { fakeConnection } from "../../behaviour/fake-connection";
 import type { TextSize } from "../../behaviour/text-size";
+import { drawnPicture } from "../../components/picture-preview/story-picture";
 import { ChatScreen } from "./chat-screen";
 import {
   drawGardenCard,
@@ -63,6 +71,11 @@ export const quickly = (options: Partial<typeof gardenChats> = {}) =>
 
 export const messageBox = () =>
   screen.getByRole("textbox", { name: "Message" });
+export const dock = () => {
+  const form = messageBox().closest("form");
+  if (form === null) throw new Error("The message box has no form.");
+  return form;
+};
 export const title = () => screen.getByRole("heading", { level: 1 });
 export const thread = () => screen.getByRole("region", { name: "Chat" });
 export const spoken = () => screen.getByRole("status");
@@ -73,8 +86,14 @@ declare global {
   }
 }
 
-export const pressInBrowser = (element: Element): Promise<void> =>
-  (window.browserPress ?? userEvent.click)(element);
+export function pressInBrowser(element: Element): Promise<void> {
+  if (window.browserPress === undefined) {
+    throw new Error(
+      "This Story needs a real browser press, and this page has none. Repair: run it with bun run --cwd apps/storybook test.",
+    );
+  }
+  return window.browserPress(element);
+}
 
 const patience = { timeout: 8000 };
 
@@ -112,6 +131,13 @@ export async function pressEnter() {
 export async function say(text: string) {
   await userEvent.type(messageBox(), text);
   await pressEnter();
+}
+
+export async function addPicture() {
+  const chooser = dock().querySelector<HTMLInputElement>("input[type=file]");
+  if (chooser === null) throw new Error("The message box has no file input.");
+  await userEvent.upload(chooser, await drawnPicture("leaf.png"));
+  await within(dock()).findByRole("img");
 }
 
 export async function openSavedChat(name: string) {

@@ -9,14 +9,14 @@ import {
 } from "./devices";
 import { type SceneName, sceneNames } from "./scenes";
 
-export type Choice = {
+export type SceneChoice = {
   readonly scenes: readonly SceneName[];
   readonly devices: readonly DeviceName[];
   readonly themes: readonly Theme[];
   readonly sizes: readonly TextSizeName[];
 };
 
-const known: Choice = {
+const known: SceneChoice = {
   scenes: sceneNames,
   devices: deviceNames,
   themes,
@@ -45,7 +45,7 @@ function chosen<Name extends string>(
   return names.filter((name) => asked.includes(name));
 }
 
-export function sceneChoice(asked: Asked): Choice {
+export function sceneChoice(asked: Asked): SceneChoice {
   return {
     scenes: chosen("scene", asked.scene, known.scenes),
     devices: chosen("device", asked.device, known.devices),
@@ -72,7 +72,7 @@ export function controlPath(
   return `controls/${control}/${device}-${theme}-${state}`;
 }
 
-export function choicePaths(choice: Choice): readonly string[] {
+export function choicePaths(choice: SceneChoice): readonly string[] {
   return choice.devices.flatMap((device) =>
     choice.themes.flatMap((theme) => [
       ...choice.scenes.flatMap((scene) =>

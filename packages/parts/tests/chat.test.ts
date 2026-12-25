@@ -77,6 +77,23 @@ describe("a chat is named after its first question", () => {
     expect(named.messages, rerun).toEqual(messages);
   });
 
+  test("a picture sent first leaves the name to the first words", () => {
+    const messages: readonly Message[] = [
+      {
+        kind: "asked",
+        id: "p",
+        content: [{ kind: "picture", id: "p-1", picture: seeds }],
+      },
+      reply,
+      askedWith("q", "What is this leaf?"),
+      askedWith("r", "Later"),
+    ];
+    expect(
+      withMessages(newChat<PlantCard>("chat-1"), messages).title,
+      rerun,
+    ).toBe("What is this leaf?");
+  });
+
   test("a first question with only a picture keeps the title", () => {
     const messages: readonly Message[] = [
       {

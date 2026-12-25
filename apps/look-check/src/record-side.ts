@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { type SideBuild, buildSide } from "./build-side";
 import { folderChecksum } from "./checksums";
-import { type Choice, choicePaths } from "./choice";
+import { type SceneChoice, choicePaths } from "./choice";
 import type { Fault } from "./faults";
 import type { FixedOnPurpose } from "./fixed-on-purpose";
 import { type Refusal, recordScenes } from "./record-scenes";
@@ -32,9 +32,9 @@ function servePages(folder: string) {
   });
 }
 
-type SideRecording = {
+type RecordSideOptions = {
   readonly drawn: SideBuild;
-  readonly choice: Choice;
+  readonly choice: SceneChoice;
   readonly out: string;
   readonly only?: ReadonlySet<string>;
   readonly words?: SourceWords | undefined;
@@ -50,7 +50,7 @@ export async function recordSide({
   words,
   fault,
   fixes = [],
-}: SideRecording): Promise<readonly Refusal[]> {
+}: RecordSideOptions): Promise<readonly Refusal[]> {
   const work = await realpath(
     await mkdtemp(join(tmpdir(), "chat-kit-look-check.")),
   );

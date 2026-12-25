@@ -106,7 +106,7 @@ export function pictureSize(picture: Locator): Promise<readonly number[]> {
   });
 }
 
-export async function accessFaults(page: Page): Promise<readonly string[]> {
+export async function accessProblems(page: Page): Promise<readonly string[]> {
   await page.evaluate(() =>
     Promise.allSettled(
       document

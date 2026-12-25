@@ -95,6 +95,43 @@ export const PictureWithoutWords: Story = {
   },
 };
 
+const sizeOnScreen = (root: HTMLElement): readonly number[] => {
+  const { width, height } = pictureIn(root);
+  return [Math.round(width), Math.round(height)];
+};
+
+export const VeryThinPicture: Story = {
+  args: {
+    kind: "asked",
+    text: "",
+    picture: {
+      src: gardenPicture(1, 4000),
+      alt: "One long stem",
+      width: 1,
+      height: 4000,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(sizeOnScreen(canvasElement)).toEqual([27, 320]);
+  },
+};
+
+export const VeryFlatPicture: Story = {
+  args: {
+    kind: "asked",
+    text: "",
+    picture: {
+      src: gardenPicture(4000, 1),
+      alt: "The edge of a garden bed",
+      width: 4000,
+      height: 1,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(sizeOnScreen(canvasElement)).toEqual([256, 26]);
+  },
+};
+
 export const PictureWithoutASize: Story = {
   args: {
     kind: "asked",

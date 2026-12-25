@@ -39,6 +39,7 @@ type Sending = {
 
 export type Chat<Card> = {
   readonly id: string;
+  readonly startedAs?: string;
   readonly session: string | null;
   readonly state: string;
   readonly waitingFor: string | null;
@@ -104,7 +105,8 @@ export function withMessages<Card>(
   chat: Chat<Card>,
   messages: readonly ChatMessage<Card>[],
 ): Chat<Card> {
-  const asked = askedText(messages.find(({ kind }) => kind === "asked"));
+  const asked =
+    messages.map(askedText).find((text) => text.trim().length > 0) ?? "";
   return {
     ...chat,
     title: asked.length > 0 ? chatTitle(asked) : chat.title,

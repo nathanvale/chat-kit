@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  accessFaults,
+  accessProblems,
   builtExample,
   builtFiles,
   drawnPicture,
@@ -24,7 +24,7 @@ describe.each(["light", "dark"] as const)("the built Example, %s", (theme) => {
       await page
         .getByRole("heading", { name: "What shall we grow?" })
         .waitFor();
-      expect(await accessFaults(page)).toEqual([]);
+      expect(await accessProblems(page)).toEqual([]);
 
       await button("Three easy things to grow").click();
       await replyShown(page);
@@ -34,7 +34,7 @@ describe.each(["light", "dark"] as const)("the built Example, %s", (theme) => {
         "Basil",
         "Sunflowers",
       ]);
-      expect(await accessFaults(page)).toEqual([]);
+      expect(await accessProblems(page)).toEqual([]);
 
       await button("Pick this one Basil").click();
       await page.getByRole("heading", { name: "Basil" }).nth(1).waitFor();
@@ -50,7 +50,7 @@ describe.each(["light", "dark"] as const)("the built Example, %s", (theme) => {
         "How often do I water?",
         "Show me other ideas",
       ]);
-      expect(await accessFaults(page)).toEqual([]);
+      expect(await accessProblems(page)).toEqual([]);
 
       await button("When do I start?").focus();
       await page.keyboard.press("Enter");
@@ -61,7 +61,7 @@ describe.each(["light", "dark"] as const)("the built Example, %s", (theme) => {
       await replyShown(page);
       expect(await quickReplies.count()).toBe(1);
       expect(await focused()).toBe("chat-title");
-      expect(await accessFaults(page)).toEqual([]);
+      expect(await accessProblems(page)).toEqual([]);
 
       expect(errors).toEqual([]);
       expect(asked.filter((name) => !builtFiles.includes(name))).toEqual([]);
@@ -88,7 +88,7 @@ describe.each(["light", "dark"] as const)("the built Example, %s", (theme) => {
       await preview.waitFor();
       expect(await pictureSize(preview)).toEqual([320, 200]);
       expect(await page.getByRole("textbox").inputValue()).toBe("");
-      expect(await accessFaults(page)).toEqual([]);
+      expect(await accessProblems(page)).toEqual([]);
 
       await send.click();
       await sent.waitFor();
@@ -98,7 +98,7 @@ describe.each(["light", "dark"] as const)("the built Example, %s", (theme) => {
       expect(await sent.count()).toBe(1);
       expect(await pictureSize(sent)).toEqual([320, 200]);
       expect(await page.locator(".asked").allInnerTexts()).toEqual([""]);
-      expect(await accessFaults(page)).toEqual([]);
+      expect(await accessProblems(page)).toEqual([]);
 
       expect(errors).toEqual([]);
       expect(asked.filter((name) => !builtFiles.includes(name))).toEqual([]);

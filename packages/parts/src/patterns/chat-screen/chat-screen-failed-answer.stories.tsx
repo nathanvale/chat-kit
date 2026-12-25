@@ -151,6 +151,11 @@ export const AnotherChatOpened: Story = {
   play: async ({ mount }) => {
     const { sent } = await answerThatFails(mount);
     await openSavedChat("What can I plant in a small shady yard?");
-    await sendsOnlyTheWords(sent);
+    await expect(messageBox()).toHaveValue("");
+    await openSavedChat("Give me an idea");
+    await expect(messageBox()).toHaveValue(herbIdea.send);
+    await pressEnter();
+    await replyShown();
+    await expect(sent[2]).toEqual(sent[1]);
   },
 };

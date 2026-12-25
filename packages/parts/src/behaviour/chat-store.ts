@@ -29,6 +29,7 @@ type StoredChats<Card> = {
   readonly opened: ReadonlyMap<string, ChatSnapshot<Card>>;
   readonly notes: ReadonlyMap<string, ChatNote>;
   readonly shown: ShownChat;
+  readonly startedAs: ReadonlyMap<string, string>;
   readonly busy: boolean;
 };
 
@@ -71,14 +72,16 @@ function withTitle(
 }
 
 function activeChat<Card>(stored: StoredChats<Card>): Chat<Card> {
-  const { shown, unsent, saved, opened, notes } = stored;
+  const { shown, unsent, saved, opened, notes, startedAs } = stored;
   if (shown.kind === "unsent") {
     return unsent.find(({ id }) => id === shown.id) ?? newChat(shown.id);
   }
   const { session } = shown;
   const known = saved.find((chat) => chat.session === session) ?? shown;
+  const firstId = startedAs.get(session);
   const chat = {
     ...chatFrom<Card>(session, known.title),
+    ...(firstId === undefined ? {} : { startedAs: firstId }),
     ...(notes.get(session) ?? quiet),
   };
   const snapshot = opened.get(session);
@@ -112,7 +115,6 @@ export function chatStore<Card>(
 ): ChatStore<Card> {
   const listeners = new Set<() => void>();
   const pictures = new Set<string>();
-  const startedHere = new Set<string>();
   let lastId = 0;
   let stored: StoredChats<Card> = {
     saved: [],
@@ -123,6 +125,7 @@ export function chatStore<Card>(
       open === undefined
         ? { kind: "unsent", id: firstChatId }
         : { kind: "saved", session: open, title: chatTitle("") },
+    startedAs: new Map(),
     busy: false,
   };
   let view = viewOf(stored);
@@ -178,8 +181,8 @@ export function chatStore<Card>(
 
   function started(id: string, saved: SavedChat, sending: Sending): void {
     const { session, title } = saved;
-    startedHere.add(session);
     change({
+      startedAs: new Map(stored.startedAs).set(session, id),
       saved: withTitle(stored.saved, session, title),
       unsent: stored.unsent.filter((chat) => chat.id !== id),
       opened: new Map(stored.opened).set(session, {
@@ -236,7 +239,7 @@ export function chatStore<Card>(
     const outgoing = { ...message, text };
     const { id, session: known, messages } = activeChat(stored);
     const loaded =
-      known === null || startedHere.has(known) || messages.length > 0;
+      known === null || stored.startedAs.has(known) || messages.length > 0;
     const sending = sendingFrom(
       outgoing,
       loaded ? readerMessageCount(messages) : null,
@@ -283,7 +286,7 @@ export function chatStore<Card>(
     listed: (chats) => {
       const missed = stored.saved.filter(
         ({ session }) =>
-          startedHere.has(session) &&
+          stored.startedAs.has(session) &&
           !chats.some((chat) => chat.session === session),
       );
       change({ saved: [...missed, ...chats] });
