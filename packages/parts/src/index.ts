@@ -55,3 +55,7 @@ export {
   threadFollow,
   useThreadFollow,
 } from "./behaviour/thread-follow";
+export { Message } from "./components/message/message";
+export { MessageBox } from "./components/message-box/message-box";
+export { Notice } from "./components/notice/notice";
+export { WorkingLine } from "./components/working-line/working-line";
