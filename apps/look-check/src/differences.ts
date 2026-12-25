@@ -194,10 +194,8 @@ export async function differencesIn(
     read(baseline, ".html.txt").text(),
     read(seen, ".html.txt").text(),
   ]);
-  const [sourceSizes, seenSizes]: readonly unknown[] = await Promise.all([
-    read(baseline, ".json").json(),
-    read(seen, ".json").json(),
-  ]);
+  const sourceSizes: unknown = await read(baseline, ".json").json();
+  const seenSizes: unknown = await read(seen, ".json").json();
   const { remaining, problems, goneSelectors } = withoutLeftBehind(
     path,
     sourceCode.split("\n"),

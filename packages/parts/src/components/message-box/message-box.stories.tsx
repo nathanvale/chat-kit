@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ComponentProps, useState } from "react";
+import { type ComponentProps, type FormEvent, useState } from "react";
 import { expect, fireEvent, fn } from "storybook/test";
 import { MessageBox } from "./message-box";
 
@@ -34,7 +34,7 @@ const meta = {
     placeholder: "Ask about your garden",
     busy: false,
     onDraft: fn(),
-    onSend: fn((event) => event.preventDefault()),
+    onSend: fn((event: FormEvent) => event.preventDefault()),
   },
   render: (args) => <WritableBox {...args} />,
 } satisfies Meta<typeof MessageBox>;

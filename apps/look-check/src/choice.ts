@@ -45,7 +45,7 @@ function chosen<Name extends string>(
   return names.filter((name) => asked.includes(name));
 }
 
-export function choiceFrom(asked: Asked): Choice {
+export function sceneChoice(asked: Asked): Choice {
   return {
     scenes: chosen("scene", asked.scene, known.scenes),
     devices: chosen("device", asked.device, known.devices),

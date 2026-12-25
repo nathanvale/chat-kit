@@ -117,15 +117,17 @@ describe.each(engines)("pictures in %s", (_, launch) => {
       Object.defineProperty(navigator, "clipboard", {
         configurable: true,
         value: {
-          read: async () => {
-            if (held === null) throw new DOMException("No", "NotAllowedError");
-            return [
+          read: () => {
+            if (held === null) {
+              return Promise.reject(new DOMException("No", "NotAllowedError"));
+            }
+            return Promise.resolve([
               new ClipboardItem({
                 "image/png": new Blob([Uint8Array.from(held)], {
                   type: "image/png",
                 }),
               }),
-            ];
+            ]);
           },
         },
       });

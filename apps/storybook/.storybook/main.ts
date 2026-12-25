@@ -25,7 +25,7 @@ const config: StorybookConfig = {
           onReact ? "react" : "redact",
         ),
       },
-      plugins: [react(), ...(onReact ? [] : [redact()])],
+      plugins: [react(), onReact ? null : redact()],
     }),
 };
 

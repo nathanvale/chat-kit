@@ -45,17 +45,17 @@ test("a source recording is refused when a file in it changed", async () => {
   const folder = testFolder("look-check-baseline-");
   const file = join(folder, "a.json");
   writeFileSync(file, "abc");
-  await expect(baselineFolder(undefined)).rejects.toThrow(
+  expect(await baselineFolder(undefined).catch(String)).toContain(
     "SOURCE_RECORDING is not set",
   );
-  await expect(baselineFolder(folder)).rejects.toThrow(
+  expect(await baselineFolder(folder).catch(String)).toContain(
     "do not match its SHA256SUMS",
   );
   await recordChecksums(folder);
   expect(await baselineFolder(folder)).toEndWith(folder);
   chmodSync(file, 0o644);
   writeFileSync(file, "abd");
-  await expect(baselineFolder(folder)).rejects.toThrow(
+  expect(await baselineFolder(folder).catch(String)).toContain(
     "do not match its SHA256SUMS",
   );
 });

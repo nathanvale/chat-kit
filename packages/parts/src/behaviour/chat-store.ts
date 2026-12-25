@@ -1,11 +1,11 @@
 import {
   type Chat,
-  type ChatMessage,
   chatFrom,
   chatTitle,
   newChat,
   readerFailure,
   readerMessageCount,
+  stillSending,
   threadMessages,
   withMessages,
 } from "./chat";
@@ -82,7 +82,9 @@ function activeChat<Card>(stored: StoredChats<Card>): Chat<Card> {
     ...(notes.get(session) ?? quiet),
   };
   const snapshot = opened.get(session);
-  if (snapshot === undefined) return chat;
+  if (snapshot === undefined) {
+    return chat.sending === null ? chat : { ...chat, state: "working" };
+  }
   const { messages, state, waitingFor, step } = snapshot;
   return { ...withMessages(chat, messages), state, waitingFor, step };
 }
@@ -102,16 +104,6 @@ function viewOf<Card>(stored: StoredChats<Card>): ChatView<Card> {
     busy,
     working: busy || active.state === "working",
   };
-}
-
-function afterArrival<Card>(
-  note: ChatNote,
-  messages: readonly ChatMessage<Card>[],
-): ChatNote {
-  const { sending } = note;
-  return sending !== null && readerMessageCount(messages) > sending.after
-    ? { ...note, sending: null }
-    : note;
 }
 
 export function chatStore<Card>(
@@ -166,7 +158,10 @@ export function chatStore<Card>(
   const unsentWith = (id: string, next: Partial<Chat<Card>>) =>
     stored.unsent.map((chat) => (chat.id === id ? { ...chat, ...next } : chat));
 
-  function sendingFrom(message: OutgoingMessage, after: number): Sending {
+  function sendingFrom(
+    message: OutgoingMessage,
+    after: Sending["after"],
+  ): Sending {
     const { text, picture, answer } = message;
     const sending = {
       id: newId("msg"),
@@ -203,9 +198,10 @@ export function chatStore<Card>(
 
   function sent(session: string): void {
     const snapshot = stored.opened.get(session);
+    const arrived = stored.notes.get(session)?.sending === null;
     change({
       busy: false,
-      ...(snapshot === undefined
+      ...(snapshot === undefined || arrived
         ? {}
         : {
             opened: new Map(stored.opened).set(session, {
@@ -239,7 +235,12 @@ export function chatStore<Card>(
     if (empty || stored.busy) return true;
     const outgoing = { ...message, text };
     const { id, session: known, messages } = activeChat(stored);
-    const sending = sendingFrom(outgoing, readerMessageCount(messages));
+    const loaded =
+      known === null || startedHere.has(known) || messages.length > 0;
+    const sending = sendingFrom(
+      outgoing,
+      loaded ? readerMessageCount(messages) : null,
+    );
     const note = { sending, failure: null };
     const title = chatTitle(text);
     change({
@@ -297,12 +298,11 @@ export function chatStore<Card>(
         chatFrom<Card>(session, known?.title ?? chatTitle("")),
         messages,
       ).title;
+      const note = stored.notes.get(session) ?? quiet;
+      const sending = stillSending(note.sending, messages);
       change({
         opened: new Map(stored.opened).set(session, { ...snapshot, messages }),
-        notes: noted(
-          session,
-          afterArrival(stored.notes.get(session) ?? quiet, messages),
-        ),
+        notes: noted(session, { ...note, sending }),
         ...(messages.length === 0 || known?.title === title
           ? {}
           : { saved: withTitle(stored.saved, session, title) }),

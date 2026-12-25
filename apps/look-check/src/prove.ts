@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { type Choice, choicePaths } from "./choice";
-import { compareSide, sideFrom } from "./compare-side";
+import { compareSide, sideChoice } from "./compare-side";
 import type { Difference } from "./differences";
 import { type Fault, faults } from "./faults";
 import { baselineFolder, emptyOutFolder } from "./folders";
@@ -89,7 +89,7 @@ await runCommand(async () => {
   const { values } = parseArgs({
     options: { out: { type: "string" }, side: { type: "string" } },
   });
-  const drawn = sideFrom(values.side ?? "source");
+  const drawn = sideChoice(values.side ?? "source");
   const baseline = await baselineFolder(process.env.SOURCE_RECORDING);
   const all = emptyOutFolder(values.out, baseline);
   let proven = true;

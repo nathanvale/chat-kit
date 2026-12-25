@@ -325,6 +325,9 @@ The tool that turns an App's files into the page a browser opens, and serves the
 **Build a chatbot**:
 The one page guide to the four things a project writes: words, colours, cards and a Connection. Its code is the Example's own.
 
+**State**:
+What something is doing or offering right now, such as a Chat that is working, a Picture intake with a Picture ready or a Control being pressed.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

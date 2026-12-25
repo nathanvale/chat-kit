@@ -8,11 +8,14 @@ import {
 const holding = (
   ...entries: readonly Readonly<Record<string, string>>[]
 ): ClipboardReader => ({
-  read: async () =>
-    entries.map((entry) => ({
-      types: Object.keys(entry),
-      getType: async (type) => new Blob([entry[type] ?? ""], { type }),
-    })),
+  read: () =>
+    Promise.resolve(
+      entries.map((entry) => ({
+        types: Object.keys(entry),
+        getType: (type) =>
+          Promise.resolve(new Blob([entry[type] ?? ""], { type })),
+      })),
+    ),
 });
 
 describe("reading the clipboard", () => {

@@ -32,7 +32,7 @@ type ProblemMessage = Extract<ChatMessage<never>, { readonly kind: "problem" }>;
 type Sending = {
   readonly id: string;
   readonly text: string;
-  readonly after: number;
+  readonly after: number | null;
   readonly picture?: Picture;
   readonly answer?: CardAnswer;
 };
@@ -94,9 +94,8 @@ export function newChat<Card>(id: string): Chat<Card> {
   };
 }
 
-function askedText<Card>(messages: readonly ChatMessage<Card>[]): string {
-  const asked = messages.find((message) => message.kind === "asked");
-  return (asked?.content ?? [])
+function askedText<Card>(message: ChatMessage<Card> | undefined): string {
+  return (message?.kind === "asked" ? message.content : [])
     .flatMap((content) => (content.kind === "words" ? [content.text] : []))
     .join(" ");
 }
@@ -105,7 +104,7 @@ export function withMessages<Card>(
   chat: Chat<Card>,
   messages: readonly ChatMessage<Card>[],
 ): Chat<Card> {
-  const asked = askedText(messages);
+  const asked = askedText(messages.find(({ kind }) => kind === "asked"));
   return {
     ...chat,
     title: asked.length > 0 ? chatTitle(asked) : chat.title,
@@ -134,6 +133,30 @@ export function readerMessageCount<Card>(
   return messages.filter((message) => message.kind === "asked").length;
 }
 
+function asksTheSame<Card>(
+  message: ChatMessage<Card> | undefined,
+  { text, picture }: Sending,
+): boolean {
+  const plain = (words: string) => words.replace(/\s+/g, " ").trim();
+  return (
+    message?.kind === "asked" &&
+    plain(askedText(message)) === plain(text) &&
+    message.content.some(({ kind }) => kind === "picture") ===
+      (picture !== undefined)
+  );
+}
+
+export function stillSending<Card>(
+  sending: Sending | null,
+  messages: readonly ChatMessage<Card>[],
+): Sending | null {
+  if (sending === null || messages.length === 0) return sending;
+  const count = readerMessageCount(messages);
+  if (sending.after !== null) return count > sending.after ? null : sending;
+  const last = messages.findLast(({ kind }) => kind === "asked");
+  return asksTheSame(last, sending) ? null : { ...sending, after: count };
+}
+
 export function askedMessage(
   sent: Pick<Sending, "id" | "text" | "picture" | "answer">,
 ): Extract<ChatMessage<never>, { readonly kind: "asked" }> {
@@ -158,7 +181,8 @@ export function threadMessages<Card>(
 ): readonly ChatMessage<Card>[] {
   const { messages, sending, failure } = chat;
   const waiting =
-    sending !== null && readerMessageCount(messages) <= sending.after
+    sending !== null &&
+    (sending.after === null || readerMessageCount(messages) <= sending.after)
       ? [{ ...askedMessage(sending), sending: true }]
       : [];
   return [...messages, ...waiting, ...(failure === null ? [] : [failure])];

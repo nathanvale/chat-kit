@@ -55,15 +55,19 @@ describe("a reply arrives in the order it was scripted", () => {
     const following = follow(fixture, session, stop.signal);
     const seen: unknown[] = [];
     const seeNext = async (next = following.next()) => {
-      const { value } = await next;
-      const last = value?.messages.at(-1);
+      const step = await next;
+      if (step.done === true) {
+        throw new Error(`Following ended early. ${rerun}`);
+      }
+      const { value } = step;
+      const last = value.messages.at(-1);
       seen.push([
-        value?.state,
-        value?.step,
+        value.state,
+        value.step,
         last?.kind,
         last?.kind === "problem"
           ? last.text
-          : last?.content.map((each: { kind: string; text?: string }) =>
+          : last?.content.map((each) =>
               each.kind === "words" ? each.text : each.kind,
             ),
       ]);
@@ -220,10 +224,10 @@ describe("a reply can wait for a person", () => {
     const session = await startedChat(fixture);
     await send(fixture, session, { text: "Go in?" });
     fixture.clock.advance(wholeReply);
-    await expect(
-      send(fixture, session, { text: "Hello?" }),
+    expect(
+      await send(fixture, session, { text: "Hello?" }).catch(String),
       rerun,
-    ).rejects.toThrow("This chat is waiting for someone.");
+    ).toContain("This chat is waiting for someone.");
     const { messages, state } = await snapshotOf(fixture, session);
     expect([state, textsOf(messages)], rerun).toEqual(["blocked", ["Go in?"]]);
   });
@@ -236,10 +240,10 @@ describe("sending can fail and be tried again", () => {
     });
     const session = await startedChat(fixture);
     fixture.connection.failNext();
-    await expect(
-      send(fixture, session, { text: "Shade?" }),
+    expect(
+      await send(fixture, session, { text: "Shade?" }).catch(String),
       rerun,
-    ).rejects.toThrow("The message was not sent.");
+    ).toContain("The message was not sent.");
     expect((await snapshotOf(fixture, session)).messages, rerun).toEqual([]);
 
     await send(fixture, session, { text: "Shade?" });
@@ -252,10 +256,10 @@ describe("sending can fail and be tried again", () => {
 
   test("a chat that was never started refuses the message", async () => {
     const fixture = gardenConnection({ replies: [] });
-    await expect(
-      send(fixture, "nowhere", { text: "Shade?" }),
+    expect(
+      await send(fixture, "nowhere", { text: "Shade?" }).catch(String),
       rerun,
-    ).rejects.toThrow("This chat was not found.");
+    ).toContain("This chat was not found.");
   });
 });
 
@@ -267,13 +271,19 @@ describe("going offline and online", () => {
     const { connection } = fixture;
     const session = await startedChat(fixture);
     connection.goOffline();
-    await expect(connection.listChats(), rerun).rejects.toThrow(offline);
-    await expect(connection.startChat(), rerun).rejects.toThrow(offline);
-    await expect(
-      connection.sendMessage(session, { text: "Shade?" }),
+    expect(await connection.listChats().catch(String), rerun).toContain(
+      offline,
+    );
+    expect(await connection.startChat().catch(String), rerun).toContain(
+      offline,
+    );
+    expect(
+      await connection.sendMessage(session, { text: "Shade?" }).catch(String),
       rerun,
-    ).rejects.toThrow(offline);
-    await expect(snapshotOf(fixture, session), rerun).rejects.toThrow(offline);
+    ).toContain(offline);
+    expect(await snapshotOf(fixture, session).catch(String), rerun).toContain(
+      offline,
+    );
     connection.goOnline();
     await send(fixture, session, { text: "Shade?" });
     expect(
@@ -288,7 +298,9 @@ describe("going offline and online", () => {
     const sent = fixture.connection.sendMessage(session, { text: "Shade?" });
     fixture.connection.goOffline();
     fixture.connection.goOnline();
-    await expect(arrived(fixture, sent), rerun).rejects.toThrow(offline);
+    expect(await arrived(fixture, sent).catch(String), rerun).toContain(
+      offline,
+    );
     expect((await snapshotOf(fixture, session)).messages, rerun).toEqual([]);
   });
 
@@ -302,7 +314,7 @@ describe("going offline and online", () => {
     await following.next();
     const broken = following.next();
     fixture.connection.goOffline();
-    await expect(broken, rerun).rejects.toThrow(offline);
+    expect(await broken.catch(String), rerun).toContain(offline);
     fixture.clock.advance(wholeReply);
     fixture.connection.goOnline();
     expect(
@@ -428,14 +440,9 @@ describe("what a person sends is kept whole", () => {
       answer: { card: card?.id, choice: "fern" },
     });
 
-    const again = gardenConnection({
-      replies,
-      chats: JSON.parse(
-        JSON.stringify([
-          { session, title: "Shade?", messages: before.messages },
-        ]),
-      ),
-    });
+    const saved = [{ session, title: "Shade?", messages: before.messages }];
+    expect(JSON.parse(JSON.stringify(saved)), rerun).toEqual(saved);
+    const again = gardenConnection({ replies, chats: structuredClone(saved) });
     expect(await snapshotOf(again, session), rerun).toEqual(before);
     await send(again, session, { text: "More?" });
     again.clock.advance(wholeReply);

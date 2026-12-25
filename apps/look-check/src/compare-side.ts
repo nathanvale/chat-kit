@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { SideBuild } from "./build-side";
-import { type Choice, choicePaths, choiceFrom } from "./choice";
+import { type Choice, choicePaths, sceneChoice } from "./choice";
 import { type Difference, differencesIn } from "./differences";
 import { type DrawAgainReport, drawAgain } from "./draw-again";
 import type { Fault } from "./faults";
@@ -9,11 +9,11 @@ import { sourceFolder } from "./folders";
 import { leftBehindOnPurpose } from "./left-behind";
 import { recordSide } from "./record-side";
 import type { Refusal } from "./record-scenes";
-import { sourceWordsFrom } from "./source-words";
+import { recordedSourceWords } from "./source-words";
 
 const recordingsAtOnce = 8;
 
-export function sideFrom(name: string | undefined): SideBuild {
+export function sideChoice(name: string | undefined): SideBuild {
   if (name === undefined || name === "kit") return { side: "kit" };
   if (name === "source") {
     return { side: "source", source: sourceFolder(process.env.SOURCE_CHAT) };
@@ -24,7 +24,7 @@ export function sideFrom(name: string | undefined): SideBuild {
 }
 
 async function refuseUnknownScenes(baseline: string): Promise<void> {
-  const planned = new Set(choicePaths(choiceFrom({})));
+  const planned = new Set(choicePaths(sceneChoice({})));
   const recorded = new Set<string>();
   for await (const file of new Bun.Glob("{scenes,controls}/*/*.png").scan(
     baseline,
@@ -92,7 +92,7 @@ export async function compareSide({
 }> {
   await refuseUnknownScenes(baseline);
   const words =
-    drawn.side === "kit" ? await sourceWordsFrom(baseline) : undefined;
+    drawn.side === "kit" ? await recordedSourceWords(baseline) : undefined;
   const fixes = drawn.side === "kit" ? fixedOnPurpose : [];
   const draw = async (folder: string, only: ReadonlySet<string>) => {
     const seen = join(folder, "seen");
