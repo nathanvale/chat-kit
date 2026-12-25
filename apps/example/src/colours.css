@@ -1,0 +1,16 @@
+:root {
+  --ground: light-dark(#fbf7ee, #10190f);
+  --surface: light-dark(#f2ebda, #1b281a);
+  --raised: light-dark(#e4ddc5, #2c3c29);
+  --raised-hover: light-dark(#d9d0b3, #384b34);
+  --side-ground: light-dark(#f2ebda, #0b120a);
+  --ink: light-dark(#22301f, #eef3e4);
+  --ink-soft: light-dark(#4d563f, #b7c3a9);
+  --primary-ground: light-dark(#2f6b3c, #a8d88a);
+  --primary-ink: light-dark(#ffffff, #10190f);
+  --primary-hover: light-dark(#25552f, #c0e6a6);
+  --link: light-dark(#1f6b3a, #9ed685);
+  --warn: light-dark(#8a3d00, #f2b866);
+  --selection: light-dark(#cfe3b4, #35532c);
+  --chosen-size: light-dark(#ffffff, #44583e);
+}

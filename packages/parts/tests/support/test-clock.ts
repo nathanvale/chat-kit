@@ -16,8 +16,16 @@ export function testClock(): TestClock {
   }
 
   return {
-    after: (milliseconds, run) => {
-      planned.push({ due: now + milliseconds, run });
+    after: (milliseconds, run, signal) => {
+      const plan = { due: now + milliseconds, run };
+      planned.push(plan);
+      signal?.addEventListener(
+        "abort",
+        () => {
+          planned = planned.filter((each) => each !== plan);
+        },
+        { once: true },
+      );
     },
     advance: (milliseconds) => {
       const limit = now + milliseconds;

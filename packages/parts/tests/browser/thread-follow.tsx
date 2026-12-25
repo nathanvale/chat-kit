@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useNarrow } from "../../src/behaviour/focus";
 import { focusSend, useThreadFollow } from "../../src/behaviour/thread-follow";
@@ -68,5 +68,14 @@ const ThreadPage = () => {
 
 const place = document.querySelector("#page");
 if (place !== null) {
-  createRoot(place).render(<ThreadPage />);
+  const strict = new URLSearchParams(window.location.search).has("strict");
+  createRoot(place).render(
+    strict ? (
+      <StrictMode>
+        <ThreadPage />
+      </StrictMode>
+    ) : (
+      <ThreadPage />
+    ),
+  );
 }

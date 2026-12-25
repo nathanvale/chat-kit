@@ -257,7 +257,7 @@ One place where the drawn Side and the Baseline disagree, such as a missing Scen
 A named element of the source chat that the Kit does not carry, with its reason. Compare takes only that element out of the source's page code, and every report lists it.
 
 **Fixed on purpose**:
-One attribute of one element that the Kit changed after the move, with its source value, its Kit value and its reason. Every report lists it.
+One attribute of one element that the Kit changed after the move, with its source value, its Kit value and its reason, and the one background colour that may change with it. Every report lists it.
 
 **Draw again**:
 To repeat a drawing whose only Difference is a few stray pixels. It passes only when a later try matches the Baseline exactly, and the report names it either way.
@@ -318,6 +318,15 @@ Where a person was in a Thread, saved so a reopened Chat returns there.
 
 **Stream pace**:
 The rules Stream timing follows: how many letters are due, where words may be cut and what waits its turn.
+
+**Vite**:
+The tool that turns an App's files into the page a browser opens, and serves them while a person writes code.
+
+**Build a chatbot**:
+The one page guide to the four things a project writes: words, colours, cards and a Connection. Its code is the Example's own.
+
+**State**:
+What something is doing or offering right now, such as a Chat that is working, a Picture intake with a Picture ready or a Control being pressed.
 
 ## Words that need a qualifier
 

@@ -15,8 +15,9 @@ const shrunk = (name: string): Shrunk => ({
   width: 40,
   height: 30,
 });
+const fileNamed = (name: string): unknown => expect.objectContaining({ name });
 const ready = (name: string) => ({
-  file: expect.objectContaining({ name }),
+  file: fileNamed(name),
   preview: {
     src: `blob:${name}`,
     alt: "Picture you added",
@@ -26,8 +27,8 @@ const ready = (name: string) => ({
 });
 
 const setUp = (
-  shrink: (file: File) => Promise<Shrunk | null> = async (file) =>
-    shrunk(file.name),
+  shrink: (file: File) => Promise<Shrunk | null> = (file) =>
+    Promise.resolve(shrunk(file.name)),
   clipboard: ClipboardReader | null = null,
 ) => {
   const live = new Set<string>();
@@ -45,7 +46,13 @@ const setUp = (
       },
     },
   });
-  return { store, live, ...store.actions };
+  return {
+    store,
+    live,
+    ...store.actions,
+    shown: (): unknown => store.read(),
+    take: (): unknown => store.actions.take(),
+  };
 };
 
 const heldShrinks = () => {
@@ -70,31 +77,37 @@ const heldShrinks = () => {
 
 describe("adding a picture", () => {
   test("goes from none through adding to ready, telling listeners", async () => {
-    const { store, add } = setUp();
+    const { store, add, shown } = setUp();
     const seen: string[] = [];
     const stop = store.subscribe(() => seen.push(store.read().kind));
     expect(store.read()).toEqual({ kind: "none" });
     await add(png("rose"));
     expect(seen).toEqual(["adding", "ready"]);
-    expect(store.read()).toEqual({ kind: "ready", picture: ready("rose") });
+    expect(shown()).toEqual({
+      kind: "ready",
+      picture: ready("rose"),
+    });
     stop();
     await add(png("fern"));
     expect(seen).toEqual(["adding", "ready"]);
   });
 
   test("replaces the old picture and releases it", async () => {
-    const { store, live, add } = setUp();
+    const { live, add, shown } = setUp();
     await add(png("rose"));
     await add(png("fern"));
-    expect(store.read()).toEqual({ kind: "ready", picture: ready("fern") });
+    expect(shown()).toEqual({
+      kind: "ready",
+      picture: ready("fern"),
+    });
     expect([...live]).toEqual(["blob:fern"]);
   });
 
   test("refuses what is no picture and keeps the picture already there", async () => {
-    const { store, add } = setUp();
+    const { add, shown } = setUp();
     await add(png("rose"));
     await add(new File(["seeds"], "seeds"));
-    expect(store.read()).toEqual({
+    expect(shown()).toEqual({
       kind: "refused",
       reason: "wrong-type",
       kept: ready("rose"),
@@ -116,7 +129,7 @@ describe("adding a picture", () => {
 
   test("ignores the late result of a replaced picture", async () => {
     const held = heldShrinks();
-    const { store, live, add } = setUp(held.shrink);
+    const { live, add, shown } = setUp(held.shrink);
     const first = add(png("rose"));
     await held.begins("rose");
     const second = add(png("fern"));
@@ -125,7 +138,10 @@ describe("adding a picture", () => {
     await second;
     held.finish("rose");
     await first;
-    expect(store.read()).toEqual({ kind: "ready", picture: ready("fern") });
+    expect(shown()).toEqual({
+      kind: "ready",
+      picture: ready("fern"),
+    });
     expect([...live]).toEqual(["blob:fern"]);
   });
 
@@ -194,11 +210,11 @@ describe("sending", () => {
   });
 
   test("puts a failed picture back so it can be taken again", async () => {
-    const { store, live, add, take, putBack } = setUp();
+    const { live, add, take, putBack, shown } = setUp();
     await add(png("rose"));
     take();
     putBack();
-    expect(store.read()).toEqual({
+    expect(shown()).toEqual({
       kind: "failed-to-send",
       picture: ready("rose"),
     });
@@ -217,12 +233,15 @@ describe("sending", () => {
   });
 
   test("keeps a newer picture when the older one fails to send", async () => {
-    const { store, live, add, take, putBack } = setUp();
+    const { live, add, take, putBack, shown } = setUp();
     await add(png("rose"));
     take();
     await add(png("fern"));
     putBack();
-    expect(store.read()).toEqual({ kind: "ready", picture: ready("fern") });
+    expect(shown()).toEqual({
+      kind: "ready",
+      picture: ready("fern"),
+    });
     expect([...live]).toEqual(["blob:fern"]);
   });
 
@@ -239,27 +258,35 @@ describe("sending", () => {
 
 describe("pasting", () => {
   const clipboardWith = (picture: File): ClipboardReader => ({
-    read: async () => [{ types: ["image/png"], getType: async () => picture }],
+    read: () =>
+      Promise.resolve([
+        { types: ["image/png"], getType: () => Promise.resolve(picture) },
+      ]),
   });
-  const emptyClipboard: ClipboardReader = { read: async () => [] };
+  const emptyClipboard: ClipboardReader = {
+    read: () => Promise.resolve([]),
+  };
 
   test("adds the picture on the clipboard", async () => {
-    const { store, pasteFromClipboard } = setUp(
+    const { pasteFromClipboard, shown } = setUp(
       undefined,
       clipboardWith(png("rose")),
     );
     await pasteFromClipboard();
-    expect(store.read()).toEqual({ kind: "ready", picture: ready("pasted") });
+    expect(shown()).toEqual({
+      kind: "ready",
+      picture: ready("pasted"),
+    });
   });
 
   test.each([
     ["an empty clipboard", emptyClipboard],
     ["a browser without a clipboard", null],
   ])("says there is nothing to paste for %s", async (_, clipboard) => {
-    const { store, add, pasteFromClipboard } = setUp(undefined, clipboard);
+    const { add, pasteFromClipboard, shown } = setUp(undefined, clipboard);
     await add(png("rose"));
     await pasteFromClipboard();
-    expect(store.read()).toEqual({
+    expect(shown()).toEqual({
       kind: "refused",
       reason: "nothing-to-paste",
       kept: ready("rose"),
@@ -268,7 +295,7 @@ describe("pasting", () => {
 
   test("an empty clipboard does not stop a picture being added", async () => {
     const held = heldShrinks();
-    const { store, add, pasteFromClipboard } = setUp(
+    const { store, add, pasteFromClipboard, shown } = setUp(
       held.shrink,
       emptyClipboard,
     );
@@ -278,19 +305,25 @@ describe("pasting", () => {
     expect(store.read()).toEqual({ kind: "adding", kept: null });
     held.finish("rose");
     await adding;
-    expect(store.read()).toEqual({ kind: "ready", picture: ready("rose") });
+    expect(shown()).toEqual({
+      kind: "ready",
+      picture: ready("rose"),
+    });
   });
 
   test("a late clipboard does not undo a newer choice", async () => {
     const clipboard =
       Promise.withResolvers<Awaited<ReturnType<ClipboardReader["read"]>>>();
-    const { store, add, pasteFromClipboard } = setUp(undefined, {
+    const { add, pasteFromClipboard, shown } = setUp(undefined, {
       read: () => clipboard.promise,
     });
     const pasting = pasteFromClipboard();
     await add(png("fern"));
     clipboard.resolve(await clipboardWith(png("rose")).read());
     await pasting;
-    expect(store.read()).toEqual({ kind: "ready", picture: ready("fern") });
+    expect(shown()).toEqual({
+      kind: "ready",
+      picture: ready("fern"),
+    });
   });
 });

@@ -12,9 +12,9 @@ function drawingsOf(...answers: readonly (readonly Difference[])[]) {
   const asked: string[][] = [];
   return {
     asked,
-    draw: async (paths: ReadonlySet<string>, turn: number) => {
+    draw: (paths: ReadonlySet<string>, turn: number) => {
       asked.push([...paths]);
-      return new Map([[path, answers[turn - 1] ?? []]]);
+      return Promise.resolve(new Map([[path, answers[turn - 1] ?? []]]));
     },
   };
 }

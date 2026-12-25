@@ -128,7 +128,7 @@ function heldConnection(first: ChatSnapshot<GardenCard>) {
   let latest = first;
   const connection: ChatConnection<GardenCard> = {
     ...quickly({ chats: [] }),
-    listChats: async () => [{ session: "held", title: longChat }],
+    listChats: () => Promise.resolve([{ session: "held", title: longChat }]),
     followChat: async function* (_, signal) {
       while (!signal.aborted) {
         yield latest;

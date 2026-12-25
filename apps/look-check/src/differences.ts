@@ -2,6 +2,7 @@ import { dirname, join } from "node:path";
 import { mkdir } from "node:fs/promises";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
+import { withFixedColours } from "./fixed-colour";
 import { withFixedOnPurpose } from "./fixed-on-purpose";
 import { withoutLeftBehind } from "./left-behind";
 
@@ -193,28 +194,27 @@ export async function differencesIn(
     read(baseline, ".html.txt").text(),
     read(seen, ".html.txt").text(),
   ]);
-  const [sourceSizes, seenSizes]: readonly unknown[] = await Promise.all([
-    read(baseline, ".json").json(),
-    read(seen, ".json").json(),
-  ]);
+  const sourceSizes: unknown = await read(baseline, ".json").json();
+  const seenSizes: unknown = await read(seen, ".json").json();
   const { remaining, problems, goneSelectors } = withoutLeftBehind(
     path,
     sourceCode.split("\n"),
     recordings.leftBehind,
   );
   const fixes = withFixedOnPurpose(path, remaining, recordings.fixes);
+  const fills = withFixedColours(
+    path,
+    withoutMeasured(sourceSizes, goneSelectors),
+    recordings.fixes,
+  );
   return [
-    ...[...problems, ...fixes.problems].map((reason) => ({
+    ...[...problems, ...fixes.problems, ...fills.problems].map((reason) => ({
       kind: "problem" as const,
       path,
       reason,
     })),
     ...codeDifferences(path, fixes.fixed, seenCode.split("\n")),
-    ...measurementDifferences(
-      path,
-      withoutMeasured(sourceSizes, goneSelectors),
-      seenSizes,
-    ),
+    ...measurementDifferences(path, fills.sizes, seenSizes),
     ...(await pictureDifference(path, recordings)),
   ];
 }

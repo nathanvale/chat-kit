@@ -139,7 +139,7 @@ export const OpenedOnASavedChat: Story = {
     await expect(document.body).toHaveFocus();
     const chats = document.querySelectorAll(".side-list .side-row");
     await expect(chats[0]).toHaveTextContent("New chat");
-    await expect(chats[1]).toHaveAttribute("aria-current", "page");
+    await expect(chats[1]).toHaveAttribute("aria-current", "true");
     await expect(spoken()).toBeEmptyDOMElement();
   },
 };

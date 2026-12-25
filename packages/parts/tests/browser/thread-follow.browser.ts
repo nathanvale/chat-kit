@@ -111,6 +111,22 @@ describe.each(engines)("a thread in %s", (_, launch) => {
     expect(Math.abs((await topOf(row)) - before)).toBeLessThanOrEqual(1);
   });
 
+  inBrowser("a reopened chat keeps its place under StrictMode", async () => {
+    await page.goto(`${url}?strict`);
+    await page.locator("#row-0").waitFor();
+    await settled();
+    expect(await fromEnd()).toBeLessThanOrEqual(1);
+    await scrollUp(530);
+    const before = await topOf("row-4");
+    await page.reload();
+    await page.locator("#row-0").waitFor();
+    await settled();
+    expect(Math.abs((await topOf("row-4")) - before)).toBeLessThanOrEqual(1);
+    await press("Ask");
+    await settled();
+    expect(await fromEnd()).toBeLessThanOrEqual(1);
+  });
+
   inBrowser("the first send keeps focus in the moved box", async () => {
     await press("Clear");
     await press("Send");

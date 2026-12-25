@@ -28,7 +28,10 @@ function parsedText(line: string): string | null {
   return typeof text === "string" ? text : null;
 }
 
-export function textsAfter(code: string, opening: RegExp): readonly string[] {
+export function recordedWords(
+  code: string,
+  opening: RegExp,
+): readonly string[] {
   const lines = code.split("\n").map((line) => line.trimStart());
   return lines.flatMap((line, place) => {
     if (!opening.test(line)) return [];
@@ -38,7 +41,7 @@ export function textsAfter(code: string, opening: RegExp): readonly string[] {
 }
 
 function first(code: string, opening: RegExp): string {
-  const text = textsAfter(code, opening)[0];
+  const text = recordedWords(code, opening)[0];
   if (text === undefined || text === "") {
     throw new Error(
       `The source recording has no words after ${String(opening)}. Repair: correct that line in src/source-words.ts.`,
@@ -47,7 +50,9 @@ function first(code: string, opening: RegExp): string {
   return text;
 }
 
-export async function sourceWordsFrom(baseline: string): Promise<SourceWords> {
+export async function recordedSourceWords(
+  baseline: string,
+): Promise<SourceWords> {
   const codeOf = (scene: SceneName) =>
     Bun.file(
       join(baseline, "scenes", scene, "desktop-light-standard.html.txt"),
@@ -80,7 +85,10 @@ export async function sourceWordsFrom(baseline: string): Promise<SourceWords> {
     afterReason,
     loadingAsked: first(loading, /^<p class="asked"/),
     loadingReply: first(loading, /^<p class="said"/),
-    starters: textsAfter(empty, /^<button aria-disabled="false" class="idea"/),
+    starters: recordedWords(
+      empty,
+      /^<button aria-disabled="false" class="idea"/,
+    ),
     rowAboveTheList: first(empty, /^<button class="side-row"/),
     noteBelowTheList: first(empty, /^<p class="side-note"/),
   };

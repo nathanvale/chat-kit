@@ -1,14 +1,11 @@
 import { join } from "node:path";
 import type { Browser, Page, PageScreenshotOptions } from "playwright";
-import {
-  type Control,
-  controls,
-  controlInState,
-  controlWithoutState,
-} from "./controls";
+import { type Control, controls, holdControl } from "./controls";
 import { type Choice, controlPath, scenePath } from "./choice";
 import type { DeviceName, Theme } from "./devices";
 import type { Fault } from "./faults";
+import { sourcePicture } from "./fixed-colour";
+import type { FixedOnPurpose } from "./fixed-on-purpose";
 import {
   type Measurements,
   sceneParts,
@@ -37,6 +34,7 @@ type Recording = {
   readonly only: ReadonlySet<string>;
   readonly words: SourceWords | undefined;
   readonly fault: Fault | undefined;
+  readonly fixes: readonly FixedOnPurpose[];
 };
 
 export type Refusal = { readonly path: string; readonly reason: string };
@@ -92,11 +90,12 @@ async function orRefuse(
 }
 
 async function recordScene(
-  { browser, address, out, choice, only, words, fault, refusals }: Desk,
+  desk: Desk,
   scene: SceneName,
   device: DeviceName,
   theme: Theme,
 ): Promise<void> {
+  const { browser, address, out, choice, only, words, fault, fixes } = desk;
   const sizes = choice.sizes.filter((size) =>
     only.has(scenePath(scene, device, theme, size)),
   );
@@ -105,7 +104,7 @@ async function recordScene(
   try {
     for (const size of sizes) {
       const name = scenePath(scene, device, theme, size);
-      await orRefuse(refusals, [name], async () => {
+      await orRefuse(desk.refusals, [name], async () => {
         const opened = await buildScene(context, address, scene, size, words);
         const { page, glides, problems } = opened;
         if (fault?.scene === scene && typeof fault.plant === "function") {
@@ -118,7 +117,10 @@ async function recordScene(
           await page.evaluate(readMeasurements, [...sceneParts]),
           glides,
         );
-        await Bun.write(`${path}.png`, await takePicture(page));
+        await Bun.write(
+          `${path}.png`,
+          await sourcePicture(page, scene, fixes, () => takePicture(page)),
+        );
         await page.close();
         return problems;
       });
@@ -147,7 +149,8 @@ async function clipAround(page: Page, selector: string): Promise<Clip> {
 
 async function recordControl(
   page: Page,
-  { selector, states }: Control,
+  { scene, selector, states }: Control,
+  fixes: readonly FixedOnPurpose[],
   pathOf: (state: string) => string,
 ): Promise<void> {
   if ((await page.locator(selector).count()) === 0) {
@@ -157,21 +160,23 @@ async function recordControl(
   }
   let clip: Clip | null = null;
   for (const state of states) {
-    await controlWithoutState(page);
-    await controlInState(page, selector, state);
-    clip ??= await clipAround(page, selector);
+    await holdControl(page, selector, state);
+    const around = (clip ??= await clipAround(page, selector));
     const measurements = await page.evaluate(readMeasurements, [
       selector,
       `${selector} textarea`,
       `${selector} .icon`,
     ]);
     await saveMeasurements(pathOf(state), { ...measurements, code: [] }, []);
-    await Bun.write(`${pathOf(state)}.png`, await takePicture(page, clip));
+    await Bun.write(
+      `${pathOf(state)}.png`,
+      await sourcePicture(page, scene, fixes, () => takePicture(page, around)),
+    );
   }
 }
 
 async function recordControls(
-  { browser, address, out, only, words, refusals }: Desk,
+  { browser, address, out, only, words, refusals, fixes }: Desk,
   scene: SceneName,
   device: DeviceName,
   theme: Theme,
@@ -197,7 +202,7 @@ async function recordControls(
       );
       for (const control of here) {
         await orRefuse(refusals, pathsOf(control), async () => {
-          await recordControl(page, control, (state) =>
+          await recordControl(page, control, fixes, (state) =>
             join(out, controlPath(control.name, device, theme, state)),
           );
           return [];

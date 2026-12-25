@@ -1,13 +1,13 @@
 import { expect, test } from "bun:test";
-import { choiceFrom, choicePaths } from "../src/choice";
+import { sceneChoice, choicePaths } from "../src/choice";
 
 test("no choice means every scene and control", () => {
-  expect(choicePaths(choiceFrom({}))).toHaveLength(720);
+  expect(choicePaths(sceneChoice({}))).toHaveLength(720);
 });
 
 test("a chosen scene brings its own controls and no others", () => {
   const paths = choicePaths(
-    choiceFrom({
+    sceneChoice({
       scene: ["writing"],
       device: ["phone"],
       theme: ["dark"],
@@ -24,7 +24,7 @@ test("a chosen scene brings its own controls and no others", () => {
 });
 
 test("an unknown name is refused, so a typing slip never compares nothing", () => {
-  expect(() => choiceFrom({ scene: ["writting"] })).toThrow(
+  expect(() => sceneChoice({ scene: ["writting"] })).toThrow(
     "No scene is named writting",
   );
 });

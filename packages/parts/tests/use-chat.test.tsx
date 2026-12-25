@@ -165,7 +165,7 @@ describe("sending the first message of a new chat", () => {
     expect(
       seen
         .filter((each, index) => each !== seen[index - 1])
-        .map((each) => JSON.parse(each)),
+        .map((each): unknown => JSON.parse(each)),
       rerun,
     ).toEqual([
       [false, false, null, "new", []],
@@ -267,7 +267,7 @@ describe("offline and online", () => {
     let title = "Garden beds";
     const shown = await openChat({ replies: [] }, (connection) => ({
       ...connection,
-      listChats: async () => [{ session: "beds", title }],
+      listChats: () => Promise.resolve([{ session: "beds", title }]),
     }));
     title = "Shady beds";
     expect(listOf(shown.now()), rerun).toEqual(["New chat", "Garden beds"]);
@@ -279,7 +279,8 @@ describe("offline and online", () => {
 test("a chat just started stays listed when the list does not have it yet", async () => {
   const shown = await openChat({ replies: [[]] }, (connection) => ({
     ...connection,
-    listChats: async () => [{ session: "beds", title: "Garden beds" }],
+    listChats: () =>
+      Promise.resolve([{ session: "beds", title: "Garden beds" }]),
   }));
   await send(shown, { text: "Shade?" });
   await lookAgain();
