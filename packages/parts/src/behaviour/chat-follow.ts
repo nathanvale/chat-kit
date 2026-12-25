@@ -3,8 +3,19 @@ import type { ChatConnection, ChatSnapshot, SavedChat } from "./connection";
 
 const reconnectMilliseconds = 1000;
 
-function reconnectPause(clock: Clock): Promise<void> {
-  return new Promise((settle) => clock.after(reconnectMilliseconds, settle));
+function reconnectPause(clock: Clock, signal: AbortSignal): Promise<void> {
+  return new Promise((settle) => {
+    if (signal.aborted) {
+      settle();
+      return;
+    }
+    const goOn = () => {
+      signal.removeEventListener("abort", goOn);
+      settle();
+    };
+    signal.addEventListener("abort", goOn);
+    clock.after(reconnectMilliseconds, goOn, signal);
+  });
 }
 
 async function followOnce<Card>(
@@ -28,7 +39,7 @@ async function follow<Card>(
 ): Promise<void> {
   while (!signal.aborted) {
     await Promise.allSettled([followOnce(connection, session, signal, show)]);
-    if (!signal.aborted) await reconnectPause(clock);
+    await reconnectPause(clock, signal);
   }
 }
 
@@ -76,7 +87,7 @@ export function keepListed<Card>(
         show(listed.value);
         return;
       }
-      await reconnectPause(clock);
+      await reconnectPause(clock, signal);
     }
   };
   void read();
