@@ -39,6 +39,7 @@ type Sending = {
 
 export type Chat<Card> = {
   readonly id: string;
+  readonly startedAs?: string;
   readonly session: string | null;
   readonly state: string;
   readonly waitingFor: string | null;

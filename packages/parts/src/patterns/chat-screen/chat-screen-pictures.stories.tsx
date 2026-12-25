@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, within } from "storybook/test";
-import { drawnPicture } from "../../components/picture-preview/story-picture";
 import { shadeReply } from "./story-chats";
 import {
+  addPicture,
+  dock,
   GardenScreen,
   messageBox,
   motionDone,
@@ -31,23 +32,10 @@ const longChat = "What do I do in week 1?";
 const pictureWords = "Picture you added";
 const notSent = "That picture didn't send. Press Send to try again.";
 
-const dock = () => {
-  const form = messageBox().closest("form");
-  if (form === null) throw new Error("The message box has no form.");
-  return form;
-};
-
 const sentPictures = () =>
   within(thread()).queryAllByRole<HTMLImageElement>("img", {
     name: pictureWords,
   });
-
-async function addPicture() {
-  const chooser = dock().querySelector<HTMLInputElement>("input[type=file]");
-  if (chooser === null) throw new Error("The message box has no file input.");
-  await userEvent.upload(chooser, await drawnPicture("leaf.png"));
-  await within(dock()).findByRole("img", { name: pictureWords });
-}
 
 async function onePictureDrawn() {
   await soon(() => expect(sentPictures()[0]?.naturalWidth).toBe(120));

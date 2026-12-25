@@ -6,7 +6,7 @@ import { heldPicture } from "../../behaviour/picture-store";
 import { PicturePreview } from "../picture-preview/picture-preview";
 import { PictureTools } from "./picture-tools";
 
-const messageBoxId = "message-box";
+export const messageBoxId = "message-box";
 
 type MessageBoxProps = {
   readonly draft: string;

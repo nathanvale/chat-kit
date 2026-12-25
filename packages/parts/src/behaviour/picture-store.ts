@@ -51,7 +51,7 @@ type PictureTools = {
   readonly previews: Pick<typeof URL, "createObjectURL" | "revokeObjectURL">;
 };
 
-type PictureStore = {
+export type PictureStore = {
   readonly read: () => PictureIntakeState;
   readonly subscribe: (listener: () => void) => () => void;
   readonly release: () => void;
@@ -83,7 +83,8 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
   const listeners = new Set<() => void>();
   let state: PictureIntakeState = none;
   let sending: ReadyPicture | null = null;
-  let turn = 0;
+  let opening: object | null = null;
+  let reading: object | null = null;
 
   const show = (next: PictureIntakeState): void => {
     state = next;
@@ -92,8 +93,11 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
   const forget = (picture: ReadyPicture | null): void => {
     if (picture !== null) tools.previews.revokeObjectURL(picture.preview.src);
   };
-  const refuse = (reason: PictureRefusal): void =>
-    show({ kind: "refused", reason, kept: heldPicture(state) });
+  const refused = (reason: PictureRefusal): PictureIntakeState => ({
+    kind: "refused",
+    reason,
+    kept: heldPicture(state),
+  });
   const readyFrom = ({ file, width, height }: ShrunkPicture): ReadyPicture => ({
     file,
     preview: {
@@ -104,35 +108,49 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
     },
   });
 
+  const settle = (settled: PictureIntakeState): void => {
+    opening = null;
+    show(
+      reading === null
+        ? settled
+        : { kind: "adding", kept: heldPicture(settled) },
+    );
+  };
+
   const add = async (file: File): Promise<void> => {
-    turn += 1;
-    const own = turn;
+    const own = {};
+    opening = own;
+    reading = null;
     show({ kind: "adding", kept: heldPicture(state) });
     const check = await checkPicture(file);
-    if (own !== turn) return;
-    if (check.kind === "refused") return refuse(check.reason);
+    if (own !== opening) return;
+    if (check.kind === "refused") return settle(refused(check.reason));
     const shrunk = await tools.shrink(file).then(
       (picture) => picture,
       () => null,
     );
-    if (own !== turn) return;
-    if (shrunk === null) return refuse("cannot-open");
+    if (own !== opening) return;
+    if (shrunk === null) return settle(refused("cannot-open"));
     forget(heldPicture(state));
-    show({ kind: "ready", picture: readyFrom(shrunk) });
+    settle({ kind: "ready", picture: readyFrom(shrunk) });
   };
 
   const pasteFromClipboard = async (): Promise<void> => {
-    const own = turn;
+    const own = {};
+    reading = own;
+    show({ kind: "adding", kept: heldPicture(state) });
     const clipboard = tools.clipboard();
     const file =
       clipboard === null ? null : await readClipboardPicture(clipboard);
-    if (own !== turn) return;
+    if (own !== reading) return;
+    reading = null;
     if (file !== null) return add(file);
-    if (state.kind !== "adding") refuse("nothing-to-paste");
+    if (opening === null) show(refused("nothing-to-paste"));
   };
 
   const empty = (next: PictureIntakeState): void => {
-    turn += 1;
+    opening = null;
+    reading = null;
     forget(heldPicture(state));
     show(next);
   };
@@ -143,7 +161,6 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
 
   const take = (): TakenPicture => {
     if (state.kind === "adding") return { kind: "still-adding" };
-    turn += 1;
     const picture = heldPicture(state);
     forget(sending);
     sending = picture;
@@ -158,7 +175,6 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
     if (state.kind === "adding" || heldPicture(state) !== null) {
       return forget(picture);
     }
-    turn += 1;
     show({ kind: "failed-to-send", picture });
   };
 

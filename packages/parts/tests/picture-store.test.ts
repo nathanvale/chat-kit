@@ -311,6 +311,29 @@ describe("pasting", () => {
     });
   });
 
+  test("a picture that opens during the clipboard read waits for its end", async () => {
+    const held = heldShrinks();
+    const clipboard =
+      Promise.withResolvers<Awaited<ReturnType<ClipboardReader["read"]>>>();
+    const { add, take, pasteFromClipboard, shown } = setUp(held.shrink, {
+      read: () => clipboard.promise,
+    });
+    const adding = add(png("rose"));
+    await held.begins("rose");
+    const pasting = pasteFromClipboard();
+    held.finish("rose");
+    await adding;
+    expect(shown()).toEqual({ kind: "adding", kept: ready("rose") });
+    expect(take()).toEqual({ kind: "still-adding" });
+    clipboard.resolve([]);
+    await pasting;
+    expect(shown()).toEqual({
+      kind: "refused",
+      reason: "nothing-to-paste",
+      kept: ready("rose"),
+    });
+  });
+
   test("a late clipboard does not undo a newer choice", async () => {
     const clipboard =
       Promise.withResolvers<Awaited<ReturnType<ClipboardReader["read"]>>>();

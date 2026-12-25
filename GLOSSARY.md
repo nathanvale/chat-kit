@@ -73,6 +73,9 @@ The state of one Chat at one moment, as the Connection reports it.
 **Outgoing message**:
 What a person sends: words, a Picture, or both.
 
+**Failed message**:
+An Outgoing message the Connection could not send. It stays whole, belongs to its Chat, and comes back to the Message box when that Chat is open and the box is empty.
+
 **Outgoing picture**:
 The picture file in an Outgoing message, with its size and spoken description, so the Thread can keep its place before it loads.
 

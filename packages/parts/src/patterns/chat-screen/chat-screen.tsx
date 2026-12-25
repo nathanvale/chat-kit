@@ -12,10 +12,12 @@ import {
 import { useHeldControls } from "../../behaviour/press";
 import { type TextSize, useTextSize } from "../../behaviour/text-size";
 import { useChat } from "../../behaviour/use-chat";
+import { messageBoxId } from "../../components/message-box/message-box";
+import { Notice } from "../../components/notice/notice";
 import { chatTitleId, TitleBar } from "../../components/title-bar/title-bar";
 import { ChatsList } from "../chats-list/chats-list";
 import { Thread, type ThreadProps } from "../thread/thread";
-import { messageBoxId, useOutgoingMessage } from "./use-outgoing-message";
+import { useOutgoingMessage } from "./use-outgoing-message";
 
 type ChatScreenProps<Card> = Pick<
   ThreadProps<Card>,
@@ -34,6 +36,20 @@ type ChatScreenProps<Card> = Pick<
 };
 
 const noStarters: readonly string[] = [];
+
+type AboveBoxProps = {
+  readonly notice: string | undefined;
+  readonly children: ReactNode;
+};
+
+function AboveBox({ notice, children }: AboveBoxProps) {
+  return (
+    <>
+      {children}
+      {notice === undefined ? null : <Notice text={notice} />}
+    </>
+  );
+}
 
 export function ChatScreen<Card>({
   words,
@@ -55,7 +71,8 @@ export function ChatScreen<Card>({
   const message = useOutgoingMessage({ active, busy, send });
   const [textSize, chooseSize] = useTextSize(storageKey, sent);
   const drawer = useDrawer(useNarrow());
-  const announcement = useAnnouncement(active, working, null, spokenCard);
+  const { notice } = message;
+  const announcement = useAnnouncement(active, working, notice, spokenCard);
 
   useHeldControls();
   useEscape(drawer.modal, drawer.close);
@@ -123,6 +140,9 @@ export function ChatScreen<Card>({
           onSend={message.send}
           onAsk={message.ask}
           ideas={starters}
+          aboveBox={
+            <AboveBox notice={notice?.words}>{thread.aboveBox}</AboveBox>
+          }
           pictures={pictures ? message.pictures : undefined}
         />
       </main>

@@ -9,7 +9,10 @@ import {
   waitFor,
 } from "storybook/test";
 import { usePictureIntake } from "../../behaviour/picture-intake";
-import { drawnPicture } from "../picture-preview/story-picture";
+import {
+  clipboardHolding,
+  drawnPicture,
+} from "../picture-preview/story-picture";
 import { MessageBox } from "./message-box";
 
 type BoxProps = {
@@ -84,19 +87,6 @@ async function chooseAndWait(shown: Shown): Promise<void> {
 
 const sendIn = ({ canvas }: Shown): HTMLElement =>
   canvas.getByRole("button", { name: "Send" });
-
-const clipboardHolding =
-  (read: () => Promise<readonly ClipboardItem[]>) => () => {
-    const before = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { read },
-    });
-    return () => {
-      if (before === undefined) Reflect.deleteProperty(navigator, "clipboard");
-      else Object.defineProperty(navigator, "clipboard", before);
-    };
-  };
 
 function pasteInto({ canvas }: Shown, file: File, text: string): boolean {
   const clipboardData = new DataTransfer();

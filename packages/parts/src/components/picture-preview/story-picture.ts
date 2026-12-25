@@ -19,3 +19,16 @@ export async function drawnPicture(
   if (blob === null) throw new Error("This browser cannot save a picture.");
   return new File([blob], name, { type: "image/png" });
 }
+
+export const clipboardHolding =
+  (read: () => Promise<readonly ClipboardItem[]>) => () => {
+    const before = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { read },
+    });
+    return () => {
+      if (before === undefined) Reflect.deleteProperty(navigator, "clipboard");
+      else Object.defineProperty(navigator, "clipboard", before);
+    };
+  };
