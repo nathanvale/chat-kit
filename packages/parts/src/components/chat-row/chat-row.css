@@ -1,0 +1,30 @@
+.side-row {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  inline-size: 100%;
+  min-block-size: var(--target);
+  padding: 0.35em 0.75em;
+  border: 0;
+  border-radius: 0.6em;
+  background: transparent;
+  color: var(--ink);
+  font: 400 0.875em / 1.43 var(--sans);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 220ms var(--ease);
+}
+
+.side-row:hover {
+  background: var(--hover);
+}
+
+.side-row[aria-current="true"] {
+  background: var(--current-row);
+}
+
+.side-row-soft {
+  color: var(--ink-soft);
+  font-size: 0.9em;
+}

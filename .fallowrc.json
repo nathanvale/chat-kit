@@ -219,7 +219,7 @@
       },
       {
         "name": "parts-index",
-        "patterns": ["packages/parts/src/*.ts"]
+        "patterns": ["packages/parts/src/*.ts", "packages/parts/src/styles.css"]
       },
       {
         "name": "apps",
