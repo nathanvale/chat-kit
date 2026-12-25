@@ -42,12 +42,11 @@ describe("reading the clipboard", () => {
     expect(await picture?.text()).toBe("pixels");
   });
 
-  test("gives no picture when any entry holds plain text", async () => {
-    expect(
-      await readClipboardPicture(
-        holding({ "image/png": "pixels" }, { "text/plain": "Rain on Friday" }),
-      ),
-    ).toBeNull();
+  test("gives the picture when text was copied with it", async () => {
+    const picture = await readClipboardPicture(
+      holding({ "text/plain": "Rain on Friday" }, { "image/png": "pixels" }),
+    );
+    expect(await picture?.text()).toBe("pixels");
   });
 
   test("gives no picture from an empty clipboard", async () => {

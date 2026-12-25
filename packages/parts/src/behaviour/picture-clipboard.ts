@@ -17,16 +17,6 @@ export type PicturePaste = {
 
 const isImageType = (type: string): boolean => type.startsWith("image/");
 
-const holdsPlainText = async (
-  entries: readonly ClipboardEntry[],
-): Promise<boolean> => {
-  for (const entry of entries) {
-    if (!entry.types.includes("text/plain")) continue;
-    if ((await entry.getType("text/plain")).size > 0) return true;
-  }
-  return false;
-};
-
 const firstPicture = async (
   entries: readonly ClipboardEntry[],
 ): Promise<File | null> => {
@@ -46,9 +36,7 @@ export const readClipboardPicture = (
 ): Promise<File | null> =>
   clipboard
     .read()
-    .then(async (entries) =>
-      (await holdsPlainText(entries)) ? null : await firstPicture(entries),
-    )
+    .then(firstPicture)
     .then(
       (picture) => picture,
       () => null,
