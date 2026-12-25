@@ -4,8 +4,7 @@
     "packages/repository-checks/src/**/*.ts",
     "packages/test-support/src/**/*.ts",
     "packages/parts/src/index.ts",
-    "apps/storybook/*.ts",
-    "apps/storybook/src/**/*.tsx"
+    "apps/storybook/*.ts"
   ],
   "consumedExports": [],
   "importers": [],

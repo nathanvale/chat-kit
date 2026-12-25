@@ -64,12 +64,14 @@
       "version": "0.0.0",
       "devDependencies": {
         "@repo/test-support": "workspace:*",
+        "@storybook/react-vite": "11.0.7",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "happy-dom": "21.0.4",
         "playwright": "1.65.2",
         "react": "19.3.1",
         "react-dom": "19.3.1",
+        "storybook": "11.0.7",
       },
       "peerDependencies": {
         "react": "^19.0.0",
