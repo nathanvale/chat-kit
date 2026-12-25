@@ -45,8 +45,8 @@ export function IdeaCards({
   turn,
   label = "Ideas to choose from",
 }: IdeaCardsProps) {
-  const { choice } = turn;
-  const [fresh] = useState(choice.state === "open");
+  const { choice, arriving } = turn;
+  const [fresh] = useState(arriving);
   const { chosenHere, choose } = useChosenOnce(turn);
   const chosen =
     choice.state === "chosen" ? choice.choice : (chosenHere?.id ?? null);

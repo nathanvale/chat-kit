@@ -27,6 +27,7 @@ type ChatScreenProps<Card> = Pick<
   readonly words: ChatWords;
   readonly starters?: readonly string[];
   readonly connection: ChatConnection<Card>;
+  readonly open?: string | undefined;
   readonly spokenCard?: ((card: Card) => string) | undefined;
   readonly storageKey?: string;
   readonly aboveList?: ReactNode;
@@ -40,14 +41,17 @@ export function ChatScreen<Card>({
   words,
   starters = noStarters,
   connection,
+  open,
   spokenCard,
   storageKey = "chat.text-size",
   aboveList,
   belowList,
   ...thread
 }: ChatScreenProps<Card>) {
-  const { chats, active, busy, working, startNew, openChat, send } =
-    useChat(connection);
+  const { chats, active, busy, working, startNew, openChat, send } = useChat(
+    connection,
+    { open },
+  );
   const [draft, setDraft] = useState("");
   const [textSize, chooseSize] = useTextSize(storageKey);
   const drawer = useDrawer(useNarrow());
@@ -90,8 +94,10 @@ export function ChatScreen<Card>({
   }
 
   function ask(text: string, answer?: CardAnswer) {
+    if (busy) return;
     const message = answer === undefined ? { text } : { text, answer };
     focusSend(empty, () => void sendOrPutBack(message), chatTitleId);
+    focusById(chatTitleId);
   }
 
   return (

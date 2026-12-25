@@ -15,6 +15,7 @@ const openTurn: CardTurn = {
   id: "garden-ideas",
   choice: { state: "open" },
   busy: false,
+  arriving: true,
   choose: fn(),
 };
 
@@ -82,6 +83,10 @@ export const Offered: Story = {
       canvas.getByRole("list", { name: "Garden ideas" }),
     ).toBeVisible();
     await expect(canvas.getAllByRole("listitem")).toHaveLength(3);
+    await expect(canvas.getByRole("list")).toHaveAttribute(
+      "data-fresh",
+      "true",
+    );
     await expect(canvas.getAllByRole("button")).toHaveLength(3);
   },
 };
@@ -154,6 +159,15 @@ export const OlderSet: Story = {
   play: async ({ args, canvas }) => {
     await expectNothingSent(canvas.getAllByRole("button"), args.turn);
     await expect(canvas.queryByText("Chosen")).toBeNull();
+  },
+};
+
+export const ReopenedStillOpen: Story = {
+  args: { turn: { ...openTurn, arriving: false } },
+  play: async ({ canvas }) => {
+    const [first] = canvas.getAllByRole("listitem");
+    await expect(first?.getAnimations()).toEqual([]);
+    await expect(first).toHaveStyle({ animationName: "none" });
   },
 };
 

@@ -35,7 +35,7 @@ export const gardenStarters = [
   "Will it rain this week?",
 ];
 
-const gardenPicture: Picture = {
+export const gardenPicture: Picture = {
   src: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#7d9a5b"/><circle cx="400" cy="300" r="140" fill="#e9c46a"/></svg>')}`,
   alt: "A yellow flower on green grass",
   width: 800,
@@ -58,7 +58,7 @@ export function spokenGardenCard(card: GardenCard): string {
     : "";
 }
 
-const shadeReply =
+export const shadeReply =
   "**Ferns** and **hostas** both like shade. Give them *plenty of water* in the first month, and keep the soil covered with leaf mulch so it stays cool.\n\nStart with three plants, then add more when you see which corner stays damp.";
 const foodReply =
   "Try *mint*, **parsley** or salad leaves. Mint spreads, so keep it in a pot.";
@@ -66,7 +66,7 @@ const foodReply =
 const words = (id: string, text: string) =>
   ({ kind: "words", id, text }) as const;
 
-const asked = (id: string, text: string): ChatMessage<GardenCard> => ({
+export const asked = (id: string, text: string): ChatMessage<GardenCard> => ({
   kind: "asked",
   id,
   content: [words(`${id}-words`, text)],
@@ -87,7 +87,7 @@ const shortTalk: readonly ChatMessage<GardenCard>[] = [
   replied("shade-4", foodReply),
 ];
 
-const longTalk: readonly ChatMessage<GardenCard>[] = Array.from(
+export const longTalk: readonly ChatMessage<GardenCard>[] = Array.from(
   { length: 12 },
   (_, turn) => [
     asked(

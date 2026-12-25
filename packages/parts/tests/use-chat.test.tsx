@@ -46,13 +46,14 @@ async function openChat(
   wrap: (connection: FakeConnection<PlantCard>) => ChatConnection<PlantCard> = (
     connection,
   ) => connection,
+  open?: string,
 ): Promise<Shown> {
   const clock = testClock();
   const connection = fakeConnection({ ...options, clock, pace });
   const used = wrap(connection);
   const history: ChatState<PlantCard>[] = [];
   function Probe() {
-    const chat = useChat(used, clock);
+    const chat = useChat(used, { clock, open });
     history.push(chat);
     return null;
   }
