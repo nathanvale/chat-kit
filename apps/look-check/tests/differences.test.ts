@@ -40,7 +40,12 @@ function recording({
 
 function compare(baseline: string, seen: string) {
   const pictures = testFolder("look-check-pictures-");
-  return differencesIn(path, { baseline, seen, pictures });
+  return differencesIn(path, {
+    baseline,
+    seen,
+    pictures,
+    leftBehind: [],
+  });
 }
 
 test("two equal drawings have no difference", async () => {

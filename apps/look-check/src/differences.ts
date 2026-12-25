@@ -2,6 +2,7 @@ import { dirname, join } from "node:path";
 import { mkdir } from "node:fs/promises";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
+import { withoutLeftBehind } from "./left-behind";
 
 export type Difference = { readonly path: string } & (
   | { readonly kind: "missing" | "problem"; readonly reason: string }
@@ -25,6 +26,7 @@ export type Difference = { readonly path: string } & (
 );
 
 type Recordings = {
+  readonly leftBehind: Parameters<typeof withoutLeftBehind>[2];
   readonly baseline: string;
   readonly seen: string;
   readonly pictures: string;
@@ -158,8 +160,14 @@ export async function differencesIn(
     read(baseline, ".json").json(),
     read(seen, ".json").json(),
   ]);
+  const { remaining, problems } = withoutLeftBehind(
+    path,
+    sourceCode.split("\n"),
+    recordings.leftBehind,
+  );
   return [
-    ...codeDifference(path, sourceCode.split("\n"), seenCode.split("\n")),
+    ...problems.map((reason) => ({ kind: "problem" as const, path, reason })),
+    ...codeDifference(path, remaining, seenCode.split("\n")),
     ...measurementDifferences(path, sourceSizes, seenSizes),
     ...(await pictureDifference(path, recordings)),
   ];

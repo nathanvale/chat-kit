@@ -253,6 +253,9 @@ To draw one Side and set it beside the Baseline, page code by page code, Measure
 **Difference**:
 One place where the drawn Side and the Baseline disagree, such as a missing Scene, a changed line, a Measurement or a picture.
 
+**Left behind on purpose**:
+A named element of the source chat that the Kit does not carry, with its reason. Compare takes only that element out of the source's page code, and every report lists it.
+
 **Draw again**:
 To repeat a drawing whose only Difference is a few stray pixels. It passes only when a later try matches the Baseline exactly, and the report names it either way.
 

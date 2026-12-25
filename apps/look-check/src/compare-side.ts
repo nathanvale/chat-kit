@@ -5,6 +5,7 @@ import { type Difference, differencesIn } from "./differences";
 import { type DrawAgainReport, drawAgain } from "./draw-again";
 import type { Fault } from "./faults";
 import { sourceFolder } from "./folders";
+import { leftBehindOnPurpose } from "./left-behind";
 import { recordSide } from "./record-side";
 import type { Refusal } from "./record-scenes";
 import { sourceWordsFrom } from "./source-words";
@@ -102,7 +103,12 @@ export async function compareSide({
       fault,
     });
     const pictures = join(folder, "differences");
-    return differencesOf([...only], refusals, { baseline, seen, pictures });
+    return differencesOf([...only], refusals, {
+      baseline,
+      seen,
+      pictures,
+      leftBehind: drawn.side === "kit" ? leftBehindOnPurpose : [],
+    });
   };
   const paths = choicePaths(choice);
   const { found, drawnAgain } = await drawAgain(
