@@ -1,4 +1,5 @@
 import {
+  cpSync,
   existsSync,
   lstatSync,
   mkdtempSync,
@@ -8,7 +9,8 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
+import { gitPathList } from "./branch-changes.ts";
 import {
   asRecord,
   findAuditReport,
@@ -221,6 +223,36 @@ function stagedCommit(root: string, tree: string): string {
   return commit.stdout;
 }
 
+// Platform: Bun's isolated install gives each workspace its own node_modules, so a tree
+// that links only the root folder leaves Fallow's type-aware analysis incomplete. Bun links
+// workspace packages by relative path, so copied links reach the staged files, not the working ones.
+function addInstalledPackages(root: string, tree: string, env: Env): void {
+  const read = (...args: readonly string[]) => {
+    const listed = git(tree, args, withoutRepositoryLocation(env));
+    if (listed.code !== 0)
+      throw failure(
+        `git could not list the package.json files of the staged tree: ${listed.stderr}.`,
+        "fix the Git error above, then run the check again.",
+      );
+    return listed.stdout;
+  };
+  const folders = gitPathList(read, [
+    "ls-files",
+    "--",
+    ":(glob)**/package.json",
+  ]).map(dirname);
+  symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
+  for (const folder of folders.filter((path) => path !== ".")) {
+    const installed = join(root, folder, "node_modules");
+    if (!existsSync(installed)) continue;
+    cpSync(installed, join(tree, folder, "node_modules"), {
+      recursive: true,
+      verbatimSymlinks: true,
+      filter: (path) => !basename(path).startsWith("."),
+    });
+  }
+}
+
 function removeScratch(root: string, scratch: string, tree: string): void {
   const link = join(tree, "node_modules");
   if (existsSync(link) && lstatSync(link).isSymbolicLink()) rmSync(link);
@@ -293,7 +325,7 @@ async function gateStagedTree(
         `git could not open the staged tree in a temporary worktree: ${added.stderr}.`,
         "run git worktree prune, then run the check again.",
       );
-    symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
+    addInstalledPackages(root, tree, env);
     const args = auditArgs(["--base", audit.base], allowed);
     return acceptAllowedFindings(
       await runFallow(root, tree, args, withoutRepositoryLocation(env)),
@@ -428,10 +460,14 @@ export async function runFallowGate(
   }
 }
 
-if (import.meta.main)
-  await runEntry(fallowGateRefusal, async () => {
-    const result = await runFallowGate(process.argv.slice(2), process.cwd());
-    process.stdout.write(result.stdout);
-    process.stderr.write(result.stderr);
-    return result.code;
-  });
+export async function printFallowGate(
+  args: readonly string[] = process.argv.slice(2),
+  root: string = process.cwd(),
+): Promise<number> {
+  const result = await runFallowGate(args, root);
+  process.stdout.write(result.stdout);
+  process.stderr.write(result.stderr);
+  return result.code;
+}
+
+if (import.meta.main) await runEntry(fallowGateRefusal, printFallowGate);

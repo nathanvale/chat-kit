@@ -7,9 +7,9 @@
   "scripts": {
     "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --port 6107",
     "build": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build --output-dir dist",
-    "test": "STORYBOOK_DISABLE_TELEMETRY=1 vitest run",
-    "test:react": "STORYBOOK_DISABLE_TELEMETRY=1 RENDERER=react vitest run",
-    "test:webkit": "STORYBOOK_DISABLE_TELEMETRY=1 BROWSER=webkit vitest run",
+    "test": "STORYBOOK_DISABLE_TELEMETRY=1 ./in-test-folder vitest run",
+    "test:react": "STORYBOOK_DISABLE_TELEMETRY=1 RENDERER=react ./in-test-folder vitest run",
+    "test:webkit": "STORYBOOK_DISABLE_TELEMETRY=1 BROWSER=webkit ./in-test-folder vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
