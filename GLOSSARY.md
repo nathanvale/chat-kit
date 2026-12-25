@@ -178,6 +178,12 @@ Which Card a person answered and which choice they made. It is saved with the Me
 **Card choice**:
 Whether a Card is still open, has a chosen answer, or belongs to an earlier moment.
 
+**Clock**:
+What a Behaviour asks to run something later. A test gives its own Clock and moves it by hand, so nothing sleeps.
+
+**Scripted reply**:
+The steps a Fake connection plays as one reply, such as words, a Card, a wait for a person or a problem.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->
