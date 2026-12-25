@@ -63,7 +63,7 @@ function committedWorkspace(): string {
     private: true,
     type: "module",
     main: "src/main.ts",
-    dependencies: { "made-up-words": "1.0.0" },
+    dependencies: { "made-up-words": "1.0.0", words: "workspace:*" },
   });
   json("packages/shop/tsconfig.json", {
     compilerOptions: {
@@ -79,7 +79,7 @@ function committedWorkspace(): string {
   write(
     root,
     "packages/shop/src/main.ts",
-    'import { greeting } from "made-up-words";\n\nconsole.log(greeting.toUpperCase());\n',
+    'import { greeting } from "made-up-words";\nimport { word } from "words";\n\nconsole.log(greeting.toUpperCase(), word);\n',
   );
   symlinkSync(installed, join(root, "node_modules"));
   const words = "packages/shop/node_modules/made-up-words";
@@ -92,6 +92,14 @@ function committedWorkspace(): string {
   });
   write(root, `${words}/index.js`, 'export const greeting = "hello";\n');
   write(root, `${words}/index.d.ts`, "export const greeting: string;\n");
+  json("packages/words/package.json", {
+    name: "words",
+    private: true,
+    type: "module",
+    exports: { ".": "./src/index.ts" },
+  });
+  write(root, "packages/words/src/index.ts", 'export const word = "hi";\n');
+  symlinkSync("../../words", join(root, "packages/shop/node_modules/words"));
   recordHits(root);
   git(root, "add", "--", ".");
   git(root, "commit", "--quiet", "-m", "initial");
@@ -168,7 +176,7 @@ test("after the first push, the staged Fallow gate passes clean edits and refuse
   const clean = await stage(
     root,
     "packages/shop/src/main.ts",
-    'import { greeting } from "made-up-words";\n\nconsole.log(greeting.toLowerCase());\n',
+    'import { greeting } from "made-up-words";\nimport { word } from "words";\n\nconsole.log(greeting.toLowerCase(), word);\n',
   );
   expect(clean.code, `${clean.printed}\n${rerun}`).toBe(0);
   const unused = await stage(
@@ -179,6 +187,25 @@ test("after the first push, the staged Fallow gate passes clean edits and refuse
   expect(unused.code, rerun).toBe(1);
   expect(unused.printed, rerun).toContain("packages/shop/src/spare.ts");
   expect(git(root, "worktree", "list").split("\n"), rerun).toHaveLength(1);
+}, 60_000);
+
+test("the staged Fallow gate refuses an import whose other half is not staged", async () => {
+  const root = pushedWorkspace();
+  const packageFile = "packages/words/package.json";
+  const text = await Bun.file(join(root, packageFile)).text();
+  const tally = '".": "./src/index.ts",\n    "./tally": "./src/tally.ts"';
+  write(root, packageFile, text.replace('".": "./src/index.ts"', tally));
+  write(root, "packages/words/src/tally.ts", "export const tally = 1;\n");
+  const half = await stage(
+    root,
+    "packages/shop/src/main.ts",
+    'import { greeting } from "made-up-words";\nimport { word } from "words";\nimport { tally } from "words/tally";\n\nconsole.log(greeting, word, tally);\n',
+  );
+  expect(half.code, `${half.printed}\n${rerun}`).toBe(1);
+  expect(half.printed, rerun).toContain("words/tally");
+  git(root, "add", "--", "packages/words");
+  const whole = await gateStaged(root);
+  expect(whole.code, `${whole.printed}\n${rerun}`).toBe(0);
 }, 60_000);
 
 test("before the first push, the staged Fallow gate compares with HEAD and says so", async () => {
