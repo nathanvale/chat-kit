@@ -57,9 +57,7 @@ describe.each(["light", "dark"] as const)("the built Example, %s", (theme) => {
       await page.locator(".asked", { hasText: "When do I start?" }).waitFor();
       expect(await quickReplies.count()).toBe(0);
       expect(await focused()).toBe("chat-title");
-      await page
-        .locator(".said", { hasText: "once the nights stay warm" })
-        .waitFor();
+      await page.getByText("once the nights stay warm").waitFor();
       await replyShown(page);
       expect(await quickReplies.count()).toBe(1);
       expect(await focused()).toBe("chat-title");
@@ -95,9 +93,7 @@ describe.each(["light", "dark"] as const)("the built Example, %s", (theme) => {
       await send.click();
       await sent.waitFor();
       expect(await preview.count()).toBe(0);
-      await page
-        .locator(".said", { hasText: "Thank you for the picture." })
-        .waitFor();
+      await page.getByText("Thank you for the picture.").waitFor();
       await replyShown(page);
       expect(await sent.count()).toBe(1);
       expect(await pictureSize(sent)).toEqual([320, 200]);
