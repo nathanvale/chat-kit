@@ -55,3 +55,11 @@ export {
   threadFollow,
   useThreadFollow,
 } from "./behaviour/thread-follow";
+export { ChatRow } from "./components/chat-row/chat-row";
+export { JumpArrow } from "./components/jump-arrow/jump-arrow";
+export { Message } from "./components/message/message";
+export { MessageBox } from "./components/message-box/message-box";
+export { Notice } from "./components/notice/notice";
+export { TextSizeControl } from "./components/text-size-control/text-size-control";
+export { TitleBar } from "./components/title-bar/title-bar";
+export { WorkingLine } from "./components/working-line/working-line";
