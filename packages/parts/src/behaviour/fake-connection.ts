@@ -3,6 +3,7 @@ import type {
   ChatConnection,
   ChatSnapshot,
   OutgoingMessage,
+  OutgoingPicture,
   SavedChat,
 } from "./connection";
 
@@ -166,11 +167,14 @@ function withMoreWords<Card>(
   });
 }
 
-async function pictureFrom(file: File): Promise<Picture> {
+async function pictureFrom({
+  file,
+  ...shown
+}: OutgoingPicture): Promise<Picture> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return { src: `data:${file.type};base64,${btoa(binary)}`, alt: file.name };
+  return { src: `data:${file.type};base64,${btoa(binary)}`, ...shown };
 }
 
 function askedMessage(

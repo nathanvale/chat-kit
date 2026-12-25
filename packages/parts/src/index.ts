@@ -12,6 +12,7 @@ export type {
   ChatConnection,
   ChatSnapshot,
   OutgoingMessage,
+  OutgoingPicture,
   SavedChat,
 } from "./behaviour/connection";
 export {

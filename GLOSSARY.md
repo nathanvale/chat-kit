@@ -73,6 +73,9 @@ The state of one Chat at one moment, as the Connection reports it.
 **Outgoing message**:
 What a person sends: words, a Picture, or both.
 
+**Outgoing picture**:
+The picture file in an Outgoing message, with its size and spoken description, so the Thread can keep its place before it loads.
+
 **Saved chat**:
 A Chat the Connection can open again, known by its session and title.
 

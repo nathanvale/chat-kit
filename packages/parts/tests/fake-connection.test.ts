@@ -333,10 +333,13 @@ describe("following stops when it is told to", () => {
 });
 
 describe("what a person sends is kept whole", () => {
-  const seedPicture = () =>
-    new File([new Uint8Array([0, 255, 128])], "seeds.png", {
+  const shown = { alt: "A handful of seeds", width: 40, height: 30 };
+  const seedPicture = () => ({
+    file: new File([new Uint8Array([0, 255, 128])], "seeds.png", {
       type: "image/png",
-    });
+    }),
+    ...shown,
+  });
 
   test("words, the picture and the card answer are saved in order", async () => {
     const given: OutgoingMessage[] = [];
@@ -362,7 +365,7 @@ describe("what a person sends is kept whole", () => {
         { kind: "words", text: "These seeds" },
         {
           kind: "picture",
-          picture: { src: "data:image/png;base64,AP+A", alt: "seeds.png" },
+          picture: { src: "data:image/png;base64,AP+A", ...shown },
         },
       ],
     });
