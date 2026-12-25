@@ -137,6 +137,9 @@ export const OpenedOnASavedChat: Story = {
     await expect(await within(thread()).findByText("hostas")).toBeVisible();
     await expect(title()).toHaveTextContent(shade);
     await expect(document.body).toHaveFocus();
+    const chats = document.querySelectorAll(".side-list .side-row");
+    await expect(chats[0]).toHaveTextContent("New chat");
+    await expect(chats[1]).toHaveAttribute("aria-current", "page");
     await expect(spoken()).toBeEmptyDOMElement();
   },
 };
@@ -145,7 +148,8 @@ export const TalkingInLargestText: Story = {
   play: async ({ canvasElement }) => {
     await openSavedChat(shade);
     await userEvent.click(screen.getByRole("button", { name: "Largest text" }));
-    await expect(getComputedStyle(messageBox()).fontSize).toBe("23.2px");
+    const { fontSize } = getComputedStyle(messageBox());
+    await expect(Number.parseFloat(fontSize)).toBeCloseTo(23.2, 3);
     await expect(document.cookie).toContain(`${textSizeKey}=largest`);
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(390);
   },

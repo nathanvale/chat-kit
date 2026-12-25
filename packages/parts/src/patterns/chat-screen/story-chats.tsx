@@ -72,7 +72,7 @@ export const asked = (id: string, text: string): ChatMessage<GardenCard> => ({
   content: [words(`${id}-words`, text)],
 });
 
-const replied = (id: string, text: string): ChatMessage<GardenCard> => ({
+export const replied = (id: string, text: string): ChatMessage<GardenCard> => ({
   kind: "reply",
   id,
   content: [words(`${id}-words`, text)],
