@@ -1,0 +1,35 @@
+{
+  "name": "@repo/storybook",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "vitest.config.ts",
+  "scripts": {
+    "dev": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --port 6107",
+    "build": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build --output-dir dist",
+    "test": "STORYBOOK_DISABLE_TELEMETRY=1 vitest run",
+    "test:react": "STORYBOOK_DISABLE_TELEMETRY=1 RENDERER=react vitest run",
+    "test:webkit": "STORYBOOK_DISABLE_TELEMETRY=1 BROWSER=webkit vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "11.0.7",
+    "@storybook/addon-docs": "11.0.7",
+    "@storybook/addon-vitest": "11.0.7",
+    "@storybook/react-vite": "11.0.7",
+    "@tanstack/redact": "0.3.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/browser": "5.1.2",
+    "@vitest/browser-playwright": "5.1.2",
+    "playwright": "1.65.2",
+    "storybook": "11.0.7",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

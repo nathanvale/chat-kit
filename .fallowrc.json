@@ -87,7 +87,11 @@
   ],
   "typeAware": {
     "enabled": true,
-    "projects": ["tsconfig.json", "packages/parts/tsconfig.json"],
+    "projects": [
+      "tsconfig.json",
+      "packages/parts/tsconfig.json",
+      "apps/storybook/tsconfig.json"
+    ],
     "require": "complete"
   },
   "audit": {

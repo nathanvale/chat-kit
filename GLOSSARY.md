@@ -187,6 +187,18 @@ What a Behaviour asks to run something later. A test gives its own Clock and mov
 **Scripted reply**:
 The steps a Fake connection plays as one reply, such as words, a Card, a wait for a person or a problem.
 
+**Story**:
+One Part drawn in one state in the Storybook, with any checks that belong to that state.
+
+**Stories file**:
+The file beside a Part that holds all its Stories, named after the Part.
+
+**Default export**:
+The one value a tool reads from a file it opens by name, such as a Stories file or a settings file.
+
+**Vitest**:
+The test runner that opens every Story in a real browser and fails when one breaks.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->
