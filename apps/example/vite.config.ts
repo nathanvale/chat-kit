@@ -1,5 +1,7 @@
 import { redact } from "@tanstack/redact/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, mergeConfig } from "vite";
 
-export default defineConfig({ plugins: [react(), redact()] });
+export default mergeConfig(defineConfig({ plugins: [react()] }), {
+  plugins: [redact()],
+});
