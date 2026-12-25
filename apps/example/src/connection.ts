@@ -45,7 +45,9 @@ function replyTo({ text, picture, answer }: OutgoingMessage): Reply {
   const chosen = answer === undefined ? undefined : chosenReply(answer.choice);
   if (chosen !== undefined) return chosen;
   if (picture !== undefined) {
-    return saying("Thank you for the picture. I will keep it with this chat.");
+    return saying(
+      "Thank you for the picture. I am only an example, so I cannot look at it, but it stays in this chat.",
+    );
   }
   if (/water/iu.test(text)) {
     return saying(

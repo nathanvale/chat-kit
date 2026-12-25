@@ -6,11 +6,22 @@ The code below is from the [Example](../apps/example), a small garden chatbot. A
 
 ## Start
 
-- Copy `apps/example` to a new folder in `apps`, without `node_modules` and `dist`.
-- In its `package.json`, change the name and the port.
-- In `.fallowrc.json`, add its `tsconfig.json` beside the one from the Example.
+- Copy `apps/example` to a new folder in `apps`. Leave out `node_modules`, `dist`, `tests` and `bunfig.toml`.
+- In `package.json`, change the name and the port.
+- There, remove the `test` script, `@repo/test-support`, `axe-core` and `playwright`. Put them back when you add tests.
+- In `turbo.json`, remove the `test` part.
+- In `index.html`, change the title.
+- In `.fallowrc.json`, add your `tsconfig.json` beside the one from the Example.
 - Run `bun install` in the main folder.
 - Run `bun run dev` in your new folder.
+
+Then write your four things. `bun run check` refuses code that is still a copy of the Example.
+
+Before you commit, the checks also ask for:
+
+- your folder's name in `GLOSSARY.md`
+- your files in `public-surface.json`, beside the ones from the Example
+- a changeset (`bun run --bun changeset add`)
 
 The Parts are not published, so a chatbot lives in this repository for now.
 
@@ -86,10 +97,23 @@ For a real chatbot, write these four functions (the type is `ChatConnection`):
     drawCard={drawCard}
     spokenCard={spokenCard}
     storageKey="potting-shed.text-size"
+    pictures
   />,
 ```
 
+- `storageKey` remembers the text size. Give each chatbot its own.
 - `spokenCard` gives a screen reader the words for a card.
+- `pictures` is the picture switch. Remove that line to turn pictures off.
+
+## Pictures
+
+A picture can be sent with or without words. In a real connection, `sendMessage` finds it in `message.picture`:
+
+- `file` is a JPEG, already made smaller. Upload this.
+- `alt` is what a screen reader speaks. It always says "Picture you added", so save better words if you have them.
+- `width` and `height` are its size in pixels. Save them, so nothing jumps while it loads.
+
+Not tried yet on a real iPhone: the camera, the photo library and pasting.
 
 ## See every Part
 
