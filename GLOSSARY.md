@@ -100,6 +100,9 @@ A Card holding one Idea, drawn in a set of three.
 **Quick replies**:
 A row of Suggestion chips.
 
+**Starters**:
+The first Quick replies a new Chat offers, before anything has been asked.
+
 **Suggestion chip**:
 A small pill that sends its own words when tapped.
 
@@ -324,6 +327,9 @@ The tool that turns an App's files into the page a browser opens, and serves the
 
 **Build a chatbot**:
 The one page guide to the four things a project writes: words, colours, cards and a Connection. Its code is the Example's own.
+
+**Spoken card**:
+The words a screen reader says for a Card. The project writes them, because only it knows its Cards.
 
 **State**:
 What something is doing or offering right now, such as a Chat that is working, a Picture intake with a Picture ready or a Control being pressed.
