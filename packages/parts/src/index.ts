@@ -39,22 +39,11 @@ export type {
   PictureRefusal,
 } from "./behaviour/picture-store";
 export { type ChatState, useChat } from "./behaviour/use-chat";
-export { announcementFor, useAnnouncement } from "./behaviour/announcement";
-export { useDrawer, useEscape, useNarrow } from "./behaviour/focus";
 export { useHeldControls } from "./behaviour/press";
-export { useStreamTiming } from "./behaviour/stream-timing";
 export {
   type TextSize,
-  textSizeOf,
-  textSizes,
   useTextSize,
 } from "./behaviour/text-size";
-export {
-  focusSend,
-  placeKey,
-  threadFollow,
-  useThreadFollow,
-} from "./behaviour/thread-follow";
 export { ChatRow } from "./components/chat-row/chat-row";
 export type { Idea } from "./components/idea-card/idea-card";
 export { IdeaCards } from "./components/idea-cards/idea-cards";
@@ -70,3 +59,8 @@ export {
   type PictureCardAction,
 } from "./components/picture-card/picture-card";
 export { QuickReplies } from "./components/quick-replies/quick-replies";
+export { ChatScreen } from "./patterns/chat-screen/chat-screen";
+export { ChatsList } from "./patterns/chats-list/chats-list";
+export { LoadingThread } from "./patterns/loading-thread/loading-thread";
+export { Thread } from "./patterns/thread/thread";
+export { Welcome } from "./patterns/welcome/welcome";

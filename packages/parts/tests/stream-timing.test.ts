@@ -7,7 +7,7 @@ import {
   useLayoutEffect,
 } from "react";
 import type { ChatMessage } from "../src";
-import { useStreamTiming } from "../src";
+import { useStreamTiming } from "../src/behaviour/stream-timing";
 import { type BrowserPage, browserPage } from "./support/browser-page";
 import {
   asked,

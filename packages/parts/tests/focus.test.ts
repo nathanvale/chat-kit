@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
-import { useDrawer, useEscape, useHeldControls } from "../src";
+import { useHeldControls } from "../src";
+import { useDrawer, useEscape } from "../src/behaviour/focus";
 import { type BrowserPage, browserPage } from "./support/browser-page";
 
 const rerun = "rerun: bun run --cwd packages/parts test focus.test.ts";
