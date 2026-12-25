@@ -154,6 +154,13 @@ export function useThreadFollow(
     return true;
   }
 
+  useLayoutEffect(
+    () => () => {
+      restored.current = "";
+    },
+    [],
+  );
+
   useLayoutEffect(() => {
     const thread = box.current;
     setFresh(false);
