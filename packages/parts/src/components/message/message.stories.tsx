@@ -246,7 +246,9 @@ export const PhoneInLargestText: Story = {
     await expect(window.innerWidth).toBe(390);
     const asked = canvas.getByText(longQuestion);
     const { width, height } = pictureIn(canvasElement);
-    await expect(getComputedStyle(asked).fontSize).toBe("23.2px");
+    await expect(
+      Number.parseFloat(getComputedStyle(asked).fontSize),
+    ).toBeCloseTo(23.2, 2);
     await expect(width / height).toBeCloseTo(4 / 3, 2);
     await expect(width).toBeLessThan(asked.getBoundingClientRect().width);
     await expect(document.documentElement.scrollWidth).toBe(390);

@@ -7,8 +7,6 @@
 
 .message-picture {
   inline-size: min(16em, 20em * var(--picture-ratio, 4 / 3));
-  max-inline-size: 100%;
-  block-size: auto;
   aspect-ratio: var(--picture-ratio, 4 / 3);
   border-radius: 0.8em;
   background: var(--surface);
