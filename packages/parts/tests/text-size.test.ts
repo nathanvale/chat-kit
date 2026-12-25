@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createElement } from "react";
-import { type TextSize, textSizeOf, useTextSize } from "../src";
+import { type TextSize, useTextSize } from "../src";
+import { textSizeOf } from "../src/behaviour/text-size";
 import { type BrowserPage, browserPage } from "./support/browser-page";
 
 const rerun = "rerun: bun run --cwd packages/parts test text-size.test.ts";

@@ -7,7 +7,7 @@ import {
   useLayoutEffect,
 } from "react";
 import type { ChatMessage } from "../src";
-import { useStreamTiming } from "../src";
+import { useStreamTiming } from "../src/behaviour/stream-timing";
 import { type BrowserPage, browserPage } from "./support/browser-page";
 import {
   asked,
@@ -31,6 +31,7 @@ type Shown = {
   readonly visible: readonly string[];
   readonly cut: number | null;
   readonly paced: readonly string[];
+  readonly arrived: readonly string[];
 };
 
 function testClock(still: boolean) {
@@ -82,6 +83,7 @@ function startReveal(still = false) {
         ),
         cut: reveal.shown.cut,
         paced: [...reveal.paced],
+        arrived: [...reveal.arrived],
       });
     });
     return null;
@@ -153,6 +155,7 @@ describe("reveal in a chat", () => {
       visible: ["asked-1-words", "first", "card", "second", "picture"],
       cut: null,
       paced: ["first", "second"],
+      arrived: ["first", "card", "second", "picture"],
     });
   });
 
@@ -183,6 +186,7 @@ describe("reveal in a chat", () => {
       visible: ["asked-1-words", "words-1"],
       cut: null,
       paced: [],
+      arrived: [],
     });
   });
 
@@ -211,6 +215,25 @@ describe("reveal in a chat", () => {
       visible: ["asked-1-words", "w"],
       cut: null,
       paced: ["w"],
+      arrived: ["w"],
     });
+  });
+
+  test(`a card stops counting as arrived once its chat is reopened (${rerun})`, async () => {
+    const { Reveal, tick, last } = startReveal();
+    const messages = [
+      question,
+      reply("r", words("first", "Mint."), seedCard("card", "mint")),
+    ];
+    await page.draw(createElement(Reveal, { messages: [question] }));
+    await page.draw(createElement(Reveal, { messages }));
+    for (let step = 0; step < 60; step += 1) await page.settle(tick);
+    expect(last()?.arrived).toEqual(["first", "card"]);
+    await page.draw(
+      createElement(Reveal, { messages: [question], place: "other" }),
+    );
+    await page.draw(createElement(Reveal, { messages }));
+    expect(last()?.arrived).toEqual([]);
+    expect(last()?.visible).toEqual(["asked-1-words", "first", "card"]);
   });
 });
