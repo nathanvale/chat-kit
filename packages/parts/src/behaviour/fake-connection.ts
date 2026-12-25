@@ -5,6 +5,7 @@ import {
   type MessageContent,
   type Picture,
 } from "./chat";
+import { browserClock, type Clock } from "./clock";
 import type {
   ChatConnection,
   ChatSnapshot,
@@ -31,17 +32,13 @@ export type FakeChat<Card> = SavedChat & {
   readonly messages: readonly ChatMessage<Card>[];
 };
 
-export type FakeConnectionClock = {
-  readonly after: (milliseconds: number, run: () => void) => void;
-};
-
 export type FakeConnectionOptions<Card> = {
   readonly replies:
     | readonly ScriptedReply<Card>[]
     | ((message: OutgoingMessage) => ScriptedReply<Card>);
   readonly chats?: readonly FakeChat<Card>[];
   readonly pace?: number;
-  readonly clock?: FakeConnectionClock;
+  readonly clock?: Clock;
 };
 
 export type FakeConnection<Card> = ChatConnection<Card> & {
@@ -74,12 +71,6 @@ const offlineText = "You are offline.";
 const failedText = "The message was not sent.";
 const blockedText = "This chat is waiting for someone.";
 const missingText = "This chat was not found.";
-
-const browserClock: FakeConnectionClock = {
-  after: (milliseconds, run) => {
-    setTimeout(run, milliseconds);
-  },
-};
 
 function freshId(prefix: string, taken: ReadonlySet<string>): string {
   let count = taken.size + 1;
@@ -231,7 +222,7 @@ function messageId<Card>(chat: OpenChat<Card>): string {
 }
 
 function replyPlayer<Card>(
-  clock: FakeConnectionClock,
+  clock: Clock,
   pace: number,
 ): (chat: OpenChat<Card>) => void {
   function showMoment(

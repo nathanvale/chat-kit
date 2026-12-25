@@ -217,6 +217,9 @@ A Chat in which nothing has been sent yet. The Connection does not know it, so i
 **Reader**:
 The person using a Chat: who asks, chooses on Cards and reads the replies.
 
+**Browser page**:
+The page a test draws Parts on. It is held in memory, unless the test is a Browser test.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

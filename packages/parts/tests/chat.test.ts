@@ -9,7 +9,7 @@ import {
   readerMessageCount,
   threadMessages,
   withMessages,
-} from "../src";
+} from "../src/behaviour/chat";
 
 type PlantCard = { readonly plant: string };
 type Message = ChatMessage<PlantCard>;
