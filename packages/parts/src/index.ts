@@ -42,6 +42,7 @@ export { type ChatState, useChat } from "./behaviour/use-chat";
 export { useHeldControls } from "./behaviour/press";
 export {
   type TextSize,
+  textSizeOf,
   useTextSize,
 } from "./behaviour/text-size";
 export { ChatRow } from "./components/chat-row/chat-row";

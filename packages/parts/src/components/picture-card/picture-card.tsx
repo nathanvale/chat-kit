@@ -13,9 +13,10 @@ type PictureCardProps = {
   readonly picture: Picture;
   readonly title?: string;
   readonly detail?: string;
-  readonly actions: readonly PictureCardAction[];
+  readonly actions?: readonly PictureCardAction[];
 };
 
+const noActions: readonly PictureCardAction[] = [];
 const tallestPicture = 30;
 const unknownShape = 4 / 3;
 
@@ -66,7 +67,7 @@ export function PictureCard({
   picture,
   title,
   detail,
-  actions,
+  actions = noActions,
 }: PictureCardProps) {
   return (
     <div className="picture-card">

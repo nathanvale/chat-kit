@@ -1,19 +1,12 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { heldPicture } from "../../src/behaviour/picture-store";
 import { usePictureIntake } from "../../src/index";
-import type { PictureIntakeState } from "../../src/index";
-
-const pictureOf = (state: PictureIntakeState) => {
-  if (state.kind === "none") return null;
-  return state.kind === "adding" || state.kind === "refused"
-    ? state.kept
-    : state.picture;
-};
 
 const PicturePage = () => {
   const intake = usePictureIntake();
   const [sent, setSent] = useState<string | null>(null);
-  const picture = pictureOf(intake.state);
+  const picture = heldPicture(intake.state);
   const send = () => {
     const taken = intake.take();
     if (taken.kind === "taken") setSent(taken.picture.preview.src);

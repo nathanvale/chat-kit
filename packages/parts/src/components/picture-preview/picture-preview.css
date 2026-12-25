@@ -1,0 +1,49 @@
+.picture-preview {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.8em;
+  padding-block: 0.5em 0.25em;
+}
+
+.picture-saying {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.8em;
+  min-inline-size: 0;
+}
+
+.picture-saying:has(p .icon) {
+  flex-basis: 11em;
+}
+
+.picture-preview p {
+  display: flex;
+  flex: 1;
+  gap: 0.6em;
+  min-inline-size: 0;
+  font-size: 0.85em;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.picture-preview p:has(.icon) {
+  color: var(--ink);
+}
+
+.picture-preview p .icon {
+  color: var(--warn);
+}
+
+.preview-frame {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 4em;
+  block-size: 4em;
+  border-radius: 0.8em;
+  background: var(--raised);
+  object-fit: cover;
+}

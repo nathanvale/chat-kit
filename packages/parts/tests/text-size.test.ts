@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { createElement } from "react";
-import { type TextSize, useTextSize } from "../src";
-import { textSizeOf } from "../src/behaviour/text-size";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { type TextSize, textSizeOf, useTextSize } from "../src";
 import { type BrowserPage, browserPage } from "./support/browser-page";
 
 const rerun = "rerun: bun run --cwd packages/parts test text-size.test.ts";
@@ -39,6 +40,45 @@ describe("text size", () => {
     await page.close();
     page = await browserPage();
     expect((await sizeShown())()).toBe("standard");
+  });
+
+  test(`a page the server drew in another size takes the saved size (${rerun})`, async () => {
+    function Size() {
+      const [size, choose] = useTextSize(key);
+      return createElement(
+        "button",
+        {
+          type: "button",
+          "data-text-size": size,
+          onClick: () => choose("larger"),
+        },
+        size,
+      );
+    }
+    await page.close();
+    const drawn = renderToString(createElement(Size));
+    page = await browserPage();
+    document.cookie = `${key}=largest`;
+    document.body.innerHTML = drawn;
+    const complaints = spyOn(console, "error").mockImplementation(
+      () => undefined,
+    );
+    const recovered: unknown[] = [];
+    let leave: () => void = () => undefined;
+    await page.settle(() => {
+      const root = hydrateRoot(document.body, createElement(Size), {
+        onRecoverableError: (error) => recovered.push(error),
+      });
+      leave = () => root.unmount();
+    });
+    const said = complaints.mock.calls.length;
+    complaints.mockRestore();
+    const button = document.querySelector("button");
+    expect([said, recovered]).toEqual([0, []]);
+    expect(button?.dataset["textSize"]).toBe("largest");
+    await page.settle(() => button?.click());
+    expect(button?.dataset["textSize"]).toBe("larger");
+    await page.settle(leave);
   });
 
   test(`choosing a size shows it and saves it in the project's cookie (${rerun})`, async () => {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 export type TextSize = "standard" | "larger" | "largest";
 
@@ -26,25 +26,41 @@ function keepTextSize(storageKey: string, size: TextSize) {
   document.cookie = `${storageKey}=${size}; path=/; max-age=31536000; samesite=lax`;
 }
 
+function textSizeStore(storageKey: string, sent: TextSize) {
+  const listeners = new Set<() => void>();
+  let chosen: TextSize | null = null;
+
+  function choose(size: TextSize) {
+    chosen = size;
+    keepTextSize(storageKey, size);
+    for (const listener of [...listeners]) listener();
+  }
+
+  return {
+    choose,
+    read: () => chosen ?? textSizeOf(cookieTextSize(storageKey) ?? sent),
+    readSent: () => sent,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
 export function useTextSize(
   storageKey: string,
   sent: TextSize = "standard",
 ): readonly [TextSize, (size: TextSize) => void] {
-  const [textSize, setTextSize] = useState<TextSize>(() =>
-    typeof document === "undefined"
-      ? sent
-      : textSizeOf(cookieTextSize(storageKey) ?? sent),
+  const [store] = useState(() => textSizeStore(storageKey, sent));
+  const textSize = useSyncExternalStore(
+    store.subscribe,
+    store.read,
+    store.readSent,
   );
   useEffect(() => {
     if (cookieTextSize(storageKey) !== null) return;
     const before = window.localStorage.getItem(storageKey);
-    if (before === null) return;
-    keepTextSize(storageKey, textSizeOf(before));
-    setTextSize(textSizeOf(before));
+    if (before !== null) store.choose(textSizeOf(before));
   }, []);
-  function choose(size: TextSize) {
-    setTextSize(size);
-    keepTextSize(storageKey, size);
-  }
-  return [textSize, choose];
+  return [textSize, store.choose];
 }

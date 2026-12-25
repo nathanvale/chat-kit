@@ -6,6 +6,7 @@ import {
   type ChatWords,
   readerMessageCount,
 } from "../../behaviour/chat";
+import type { PictureIntake } from "../../behaviour/picture-intake";
 import { useStreamTiming } from "../../behaviour/stream-timing";
 import { useThreadFollow } from "../../behaviour/thread-follow";
 import { JumpArrow } from "../../components/jump-arrow/jump-arrow";
@@ -36,6 +37,7 @@ export type ThreadProps<Card> = {
     | ((message: ChatMessage<Card>) => readonly string[])
     | undefined;
   readonly aboveBox?: ReactNode;
+  readonly pictures?: PictureIntake | undefined;
 };
 
 const noPhrases = (): readonly string[] => [];
@@ -59,6 +61,7 @@ export function Thread<Card>(props: ThreadProps<Card>) {
     `${String(count)}:${String(working)}:${chat.step ?? ""}`,
     `${chat.id}:${String(readerMessageCount(chat.messages))}`,
     place,
+    props.pictures !== undefined,
   );
   const reveal = useStreamTiming(chat.messages, place, !working, phrasesOf);
   const box = {
@@ -67,6 +70,7 @@ export function Thread<Card>(props: ThreadProps<Card>) {
     busy: props.busy,
     onDraft: props.onDraft,
     onSend: props.onSend,
+    pictures: props.pictures,
   };
 
   if (count === 0 && chat.session !== null) {
@@ -105,7 +109,7 @@ export function Thread<Card>(props: ThreadProps<Card>) {
         data-settling={onServer() ? "" : undefined}
         ref={follow.box}
         onScroll={follow.onScroll}
-        onClick={follow.onPress}
+        onClickCapture={follow.onPress}
       >
         <div className="messages column" aria-busy={working}>
           {chat.messages.map((message) => (

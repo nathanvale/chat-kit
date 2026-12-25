@@ -2,6 +2,7 @@ import { useState } from "react";
 import { expect, fireEvent, screen, userEvent, waitFor } from "storybook/test";
 import type { ChatConnection } from "../../behaviour/connection";
 import { fakeConnection } from "../../behaviour/fake-connection";
+import type { TextSize } from "../../behaviour/text-size";
 import { ChatScreen } from "./chat-screen";
 import {
   drawGardenCard,
@@ -15,6 +16,8 @@ import {
 type GardenScreenProps = {
   readonly connection: () => ChatConnection<GardenCard>;
   readonly open?: string | undefined;
+  readonly pictures?: boolean;
+  readonly textSize?: TextSize | undefined;
 };
 
 export const textSizeKey = "garden.text-size";
@@ -27,6 +30,8 @@ export function GardenScreen(props: GardenScreenProps) {
       starters={gardenStarters}
       connection={connection}
       open={props.open}
+      pictures={props.pictures ?? false}
+      textSize={props.textSize}
       drawCard={drawGardenCard}
       spokenCard={spokenGardenCard}
       storageKey={textSizeKey}
@@ -61,6 +66,15 @@ export const messageBox = () =>
 export const title = () => screen.getByRole("heading", { level: 1 });
 export const thread = () => screen.getByRole("region", { name: "Chat" });
 export const spoken = () => screen.getByRole("status");
+
+declare global {
+  interface Window {
+    browserPress?: (element: Element) => Promise<void>;
+  }
+}
+
+export const pressInBrowser = (element: Element): Promise<void> =>
+  (window.browserPress ?? userEvent.click)(element);
 
 const patience = { timeout: 8000 };
 

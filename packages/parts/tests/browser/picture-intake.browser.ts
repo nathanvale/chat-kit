@@ -254,7 +254,7 @@ describe.each(engines)("pictures in %s", (_, launch) => {
       expect(await opens(old)).toBe(false);
       expect(await opens(current)).toBe(true);
       await press("Remove");
-      await says("none");
+      await says("removed");
       expect(await opens(current)).toBe(false);
     },
   );

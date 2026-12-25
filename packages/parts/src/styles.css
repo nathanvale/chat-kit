@@ -15,6 +15,8 @@
 @import "./components/notice/notice.css";
 @import "./components/working-line/working-line.css";
 @import "./components/message-box/message-box.css";
+@import "./components/message-box/picture-tools.css";
+@import "./components/picture-preview/picture-preview.css";
 @import "./components/jump-arrow/jump-arrow.css";
 @import "./patterns/welcome/welcome.css";
 @import "./components/quick-replies/quick-replies.css";

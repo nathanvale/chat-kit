@@ -153,7 +153,7 @@ describe("adding a picture", () => {
     remove();
     held.finish("rose");
     await adding;
-    expect(store.read()).toEqual({ kind: "none" });
+    expect(store.read()).toEqual({ kind: "removed" });
     expect(live.size).toBe(0);
   });
 
@@ -162,7 +162,7 @@ describe("adding a picture", () => {
     const adding = add(new File(["seeds"], "seeds"));
     remove();
     await adding;
-    expect(store.read()).toEqual({ kind: "none" });
+    expect(store.read()).toEqual({ kind: "removed" });
   });
 });
 
@@ -170,8 +170,15 @@ test("removing a ready picture releases it", async () => {
   const { store, live, add, remove } = setUp();
   await add(png("rose"));
   remove();
-  expect(store.read()).toEqual({ kind: "none" });
+  expect(store.read()).toEqual({ kind: "removed" });
   expect(live.size).toBe(0);
+});
+
+test("closing a refusal removes no picture", async () => {
+  const { store, add, remove } = setUp();
+  await add(new File(["seeds"], "seeds"));
+  remove();
+  expect(store.read()).toEqual({ kind: "none" });
 });
 
 describe("sending", () => {
@@ -244,6 +251,7 @@ describe("sending", () => {
     take();
     await add(png("fern"));
     store.release();
+    expect(store.read()).toEqual({ kind: "none" });
     expect(live.size).toBe(0);
   });
 });
