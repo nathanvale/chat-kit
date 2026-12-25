@@ -73,6 +73,9 @@ The state of one Chat at one moment, as the Connection reports it.
 **Outgoing message**:
 What a person sends: words, a Picture, or both.
 
+**Outgoing picture**:
+The picture file in an Outgoing message, with its size and spoken description, so the Thread can keep its place before it loads.
+
 **Saved chat**:
 A Chat the Connection can open again, known by its session and title.
 
@@ -177,6 +180,24 @@ Which Card a person answered and which choice they made. It is saved with the Me
 
 **Card choice**:
 Whether a Card is still open, has a chosen answer, or belongs to an earlier moment.
+
+**Clock**:
+What a Behaviour asks to run something later. A test gives its own Clock and moves it by hand, so nothing sleeps.
+
+**Scripted reply**:
+The steps a Fake connection plays as one reply, such as words, a Card, a wait for a person or a problem.
+
+**Story**:
+One Part drawn in one state in the Storybook, with any checks that belong to that state.
+
+**Stories file**:
+The file beside a Part that holds all its Stories, named after the Part.
+
+**Default export**:
+The one value a tool reads from a file it opens by name, such as a Stories file or a settings file.
+
+**Vitest**:
+The test runner that opens every Story in a real browser and fails when one breaks.
 
 **Clipboard**:
 What the person last copied, words or a Picture, ready to paste into the Message box.

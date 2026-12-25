@@ -1,4 +1,4 @@
-import type { CardAnswer, Chat, ChatMessage } from "./chat";
+import type { CardAnswer, Chat, ChatMessage, Picture } from "./chat";
 
 export type SavedChat = { readonly session: string; readonly title: string };
 
@@ -7,9 +7,13 @@ export type ChatSnapshot<Card> = Pick<
   "state" | "waitingFor" | "step"
 > & { readonly messages: readonly ChatMessage<Card>[] };
 
+export type OutgoingPicture = Required<Omit<Picture, "src">> & {
+  readonly file: File;
+};
+
 export type OutgoingMessage = {
   readonly text: string;
-  readonly picture?: File;
+  readonly picture?: OutgoingPicture;
   readonly answer?: CardAnswer;
 };
 
