@@ -62,6 +62,9 @@
     "packages/parts": {
       "name": "@repo/parts",
       "version": "0.0.0",
+      "devDependencies": {
+        "@repo/test-support": "workspace:*",
+      },
     },
     "packages/repository-checks": {
       "name": "@repo/repository-checks",

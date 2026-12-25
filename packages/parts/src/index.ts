@@ -12,5 +12,15 @@ export type {
   ChatConnection,
   ChatSnapshot,
   OutgoingMessage,
+  OutgoingPicture,
   SavedChat,
 } from "./behaviour/connection";
+export {
+  type FakeChat,
+  type FakeConnection,
+  type FakeConnectionClock,
+  type FakeConnectionOptions,
+  fakeConnection,
+  type ReplyStep,
+  type ScriptedReply,
+} from "./behaviour/fake-connection";
