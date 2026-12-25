@@ -166,12 +166,12 @@ export const UnknownSize: Story = {
 };
 
 export const OnlyAPicture: Story = {
-  args: { picture: widePicture, actions: [] },
-  render: ({ picture, actions }) => (
-    <PictureCard picture={picture} actions={actions} />
-  ),
-  play: async ({ canvas }) => {
+  render: ({ picture }) => <PictureCard picture={picture} />,
+  play: async ({ canvas, canvasElement }) => {
     await expect(canvas.queryByRole("button")).toBeNull();
+    await expect(
+      canvasElement.querySelector(".picture-card-actions"),
+    ).toBeNull();
   },
 };
 
