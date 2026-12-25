@@ -1,0 +1,24 @@
+.box-with-pictures {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-block: 0.25em;
+}
+
+.box-with-pictures textarea {
+  --line: max(var(--target), 2.25em);
+
+  flex: 999 1 14em;
+  min-block-size: var(--line);
+  padding-block: calc((var(--line) - 1.625em) / 2);
+}
+
+.picture-tools {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  margin-inline-start: -0.75em;
+}
+
+.picture-tools .send {
+  margin-inline-start: auto;
+}

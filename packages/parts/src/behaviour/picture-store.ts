@@ -8,7 +8,7 @@ import {
 } from "./picture-clipboard";
 import type { ShrunkPicture } from "./picture-shrink";
 
-type ReadyPicture = {
+export type ReadyPicture = {
   readonly file: File;
   readonly preview: Required<Picture>;
 };
@@ -21,6 +21,7 @@ export type PictureRefusal =
 
 export type PictureIntakeState =
   | { readonly kind: "none" }
+  | { readonly kind: "removed" }
   | { readonly kind: "adding"; readonly kept: ReadyPicture | null }
   | { readonly kind: "ready"; readonly picture: ReadyPicture }
   | {
@@ -60,9 +61,10 @@ type PictureStore = {
 const none: PictureIntakeState = { kind: "none" };
 const previewWords = "Picture you added";
 
-const pictureIn = (state: PictureIntakeState): ReadyPicture | null => {
+export const heldPicture = (state: PictureIntakeState): ReadyPicture | null => {
   switch (state.kind) {
     case "none":
+    case "removed":
       return null;
     case "adding":
     case "refused":
@@ -91,7 +93,7 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
     if (picture !== null) tools.previews.revokeObjectURL(picture.preview.src);
   };
   const refuse = (reason: PictureRefusal): void =>
-    show({ kind: "refused", reason, kept: pictureIn(state) });
+    show({ kind: "refused", reason, kept: heldPicture(state) });
   const readyFrom = ({ file, width, height }: ShrunkPicture): ReadyPicture => ({
     file,
     preview: {
@@ -105,7 +107,7 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
   const add = async (file: File): Promise<void> => {
     turn += 1;
     const own = turn;
-    show({ kind: "adding", kept: pictureIn(state) });
+    show({ kind: "adding", kept: heldPicture(state) });
     const check = await checkPicture(file);
     if (own !== turn) return;
     if (check.kind === "refused") return refuse(check.reason);
@@ -115,7 +117,7 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
     );
     if (own !== turn) return;
     if (shrunk === null) return refuse("cannot-open");
-    forget(pictureIn(state));
+    forget(heldPicture(state));
     show({ kind: "ready", picture: readyFrom(shrunk) });
   };
 
@@ -129,16 +131,20 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
     if (state.kind !== "adding") refuse("nothing-to-paste");
   };
 
-  const remove = (): void => {
+  const empty = (next: PictureIntakeState): void => {
     turn += 1;
-    forget(pictureIn(state));
-    show(none);
+    forget(heldPicture(state));
+    show(next);
+  };
+  const remove = (): void => {
+    const removing = state.kind === "adding" || heldPicture(state) !== null;
+    empty(removing ? { kind: "removed" } : none);
   };
 
   const take = (): TakenPicture => {
     if (state.kind === "adding") return { kind: "still-adding" };
     turn += 1;
-    const picture = pictureIn(state);
+    const picture = heldPicture(state);
     forget(sending);
     sending = picture;
     show(none);
@@ -149,7 +155,7 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
     if (sending === null) return;
     const picture = sending;
     sending = null;
-    if (state.kind === "adding" || pictureIn(state) !== null) {
+    if (state.kind === "adding" || heldPicture(state) !== null) {
       return forget(picture);
     }
     turn += 1;
@@ -165,7 +171,7 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
     release: () => {
       forget(sending);
       sending = null;
-      remove();
+      empty(none);
     },
     actions: {
       add,
