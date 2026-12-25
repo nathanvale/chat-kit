@@ -90,6 +90,7 @@
     "projects": [
       "tsconfig.json",
       "packages/parts/tsconfig.json",
+      "apps/storybook/tsconfig.json",
       "apps/look-check/tsconfig.json"
     ],
     "require": "complete"

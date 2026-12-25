@@ -1,7 +1,7 @@
 import type { ChatSnapshot, SavedChat } from "@repo/parts";
 
-type Snapshot = ChatSnapshot<never>;
-type SceneMessage = Snapshot["messages"][number];
+export type Snapshot = ChatSnapshot<never>;
+export type SceneMessage = Snapshot["messages"][number];
 
 export type Scene = {
   readonly list: "read" | "loading";
@@ -36,21 +36,21 @@ const manyChats: readonly SavedChat[] = [
 ];
 
 function asked(id: string, text: string): SceneMessage {
-  return { kind: "asked", id, text };
+  return { kind: "asked", id, content: [{ kind: "words", id, text }] };
 }
 
-function said(id: string, text: string): SceneMessage {
-  return { kind: "said", id, text };
+function reply(id: string, text: string): SceneMessage {
+  return { kind: "reply", id, content: [{ kind: "words", id, text }] };
 }
 
 const shortTalk = [
   asked("asked-1", "What can I plant in a small shady yard?"),
-  said(
+  reply(
     "said-1",
     "**Ferns** and **hostas** both like shade. Give them *plenty of water* in the first month, and keep the soil covered with leaf mulch so it stays cool.\n\nStart with three plants, then add more when you see which corner stays damp.",
   ),
   asked("asked-2", "And something I can eat?"),
-  said(
+  reply(
     "said-2",
     "Try *mint*, **parsley** or salad leaves. Mint spreads, so keep it in a pot.",
   ),
@@ -63,7 +63,7 @@ const longTalk = Array.from({ length: 14 }, (_, index) => {
       `long-asked-${turn}`,
       `What should I do in the garden in week ${turn}?`,
     ),
-    said(
+    reply(
       `long-said-${turn}`,
       `In week ${turn}, walk around the beds first and **look for dry soil**. Water early in the day, before the sun is high, and leave the leaves dry.\n\nThen pick one small job, such as tying up the beans or clearing the path, and *stop when it is done*. The rest can wait for next week.`,
     ),
@@ -118,7 +118,7 @@ export const scenes = {
     ...openChat,
     snapshots: [
       working([...shortTalk, nextQuestion]),
-      working([...shortTalk, nextQuestion, said("said-3", longReply)]),
+      working([...shortTalk, nextQuestion, reply("said-3", longReply)]),
     ],
   },
   failed: { ...openChat, sending: "fails" },
@@ -140,7 +140,10 @@ export const scenes = {
       quiet(longTalk),
       quiet([
         ...longTalk,
-        said("long-said-new", "One more thing: **bring the pots in** tonight."),
+        reply(
+          "long-said-new",
+          "One more thing: **bring the pots in** tonight.",
+        ),
       ]),
     ],
   },

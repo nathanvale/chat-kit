@@ -1,0 +1,15 @@
+.story-reader {
+  --reader-scale: 1;
+  font-size: calc(1rem * var(--reader-scale));
+  line-height: 1.625;
+  background: var(--ground, Canvas);
+  color: var(--ink, CanvasText);
+}
+
+.story-reader[data-text-size="larger"] {
+  --reader-scale: 1.2;
+}
+
+.story-reader[data-text-size="largest"] {
+  --reader-scale: 1.45;
+}

@@ -11,6 +11,7 @@ import { useState } from "react";
 import { startSide } from "./start-side";
 import type { Side } from "./side";
 import { sourceChat } from "./source-chat";
+import { sourceSnapshot } from "./source-messages";
 
 type SideProps = Parameters<Side>[0];
 
@@ -37,12 +38,22 @@ const quietReader = {
   notes: "",
 };
 
+async function* followSource(
+  connection: ChatConnection<never>,
+  session: string,
+  signal: AbortSignal,
+) {
+  for await (const snapshot of connection.followChat(session, signal)) {
+    yield sourceSnapshot(snapshot);
+  }
+}
+
 async function firstSnapshot(
   connection: ChatConnection<never>,
   session: string,
 ) {
   const once = new AbortController();
-  for await (const snapshot of connection.followChat(session, once.signal)) {
+  for await (const snapshot of followSource(connection, session, once.signal)) {
     once.abort();
     return snapshot;
   }
@@ -61,7 +72,8 @@ function serverFor(connection: ChatConnection<never>): Window["sourceServer"] {
       };
     },
     streamChat: async (call) =>
-      connection.followChat(
+      followSource(
+        connection,
         String(call?.data),
         call?.signal ?? new AbortController().signal,
       ),
