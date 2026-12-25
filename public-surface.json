@@ -5,7 +5,6 @@
     "packages/test-support/src/**/*.ts",
     "packages/parts/src/index.ts",
     "apps/storybook/*.ts",
-    "apps/storybook/src/**/*.tsx",
     "apps/look-check/src/**/*.ts",
     "apps/look-check/src/**/*.tsx"
   ],

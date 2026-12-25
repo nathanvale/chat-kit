@@ -1,0 +1,17 @@
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  padding: 0;
+  border: 0;
+  border-radius: 0.6em;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 220ms var(--ease);
+}
+
+.icon-button:hover {
+  background: var(--hover);
+}

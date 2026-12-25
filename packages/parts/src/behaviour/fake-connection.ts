@@ -1,4 +1,11 @@
-import type { CardAnswer, ChatMessage, MessageContent, Picture } from "./chat";
+import {
+  askedMessage,
+  type ChatMessage,
+  chatTitle,
+  type MessageContent,
+  type Picture,
+} from "./chat";
+import { browserClock, type Clock } from "./clock";
 import type {
   ChatConnection,
   ChatSnapshot,
@@ -25,17 +32,13 @@ export type FakeChat<Card> = SavedChat & {
   readonly messages: readonly ChatMessage<Card>[];
 };
 
-export type FakeConnectionClock = {
-  readonly after: (milliseconds: number, run: () => void) => void;
-};
-
 export type FakeConnectionOptions<Card> = {
   readonly replies:
     | readonly ScriptedReply<Card>[]
     | ((message: OutgoingMessage) => ScriptedReply<Card>);
   readonly chats?: readonly FakeChat<Card>[];
   readonly pace?: number;
-  readonly clock?: FakeConnectionClock;
+  readonly clock?: Clock;
 };
 
 export type FakeConnection<Card> = ChatConnection<Card> & {
@@ -64,18 +67,10 @@ type ReplyMoment<Card> =
   | Extract<ReplyStep<Card>, { readonly kind: "step" | "wait" | "problem" }>;
 
 const defaultPace = 40;
-const titleLength = 60;
-const unnamedTitle = "New chat";
 const offlineText = "You are offline.";
 const failedText = "The message was not sent.";
 const blockedText = "This chat is waiting for someone.";
 const missingText = "This chat was not found.";
-
-const browserClock: FakeConnectionClock = {
-  after: (milliseconds, run) => {
-    setTimeout(run, milliseconds);
-  },
-};
 
 function freshId(prefix: string, taken: ReadonlySet<string>): string {
   let count = taken.size + 1;
@@ -177,27 +172,6 @@ async function pictureFrom({
   return { src: `data:${file.type};base64,${btoa(binary)}`, ...shown };
 }
 
-function askedMessage(
-  id: string,
-  text: string,
-  picture: Picture | undefined,
-  answer: CardAnswer | undefined,
-): Extract<ChatMessage<never>, { readonly kind: "asked" }> {
-  const content: MessageContent<never>[] = [];
-  if (text.length > 0) {
-    content.push({ kind: "words", id: `${id}-words`, text });
-  }
-  if (picture !== undefined) {
-    content.push({ kind: "picture", id: `${id}-picture`, picture });
-  }
-  return {
-    kind: "asked",
-    id,
-    content,
-    ...(answer === undefined ? {} : { answer }),
-  };
-}
-
 function openChat<Card>(
   saved: FakeChat<Card>,
   state: "idle" | "starting",
@@ -248,7 +222,7 @@ function messageId<Card>(chat: OpenChat<Card>): string {
 }
 
 function replyPlayer<Card>(
-  clock: FakeConnectionClock,
+  clock: Clock,
   pace: number,
 ): (chat: OpenChat<Card>) => void {
   function showMoment(
@@ -395,7 +369,7 @@ export function fakeConnection<Card>(
         new Set(chats.map((chat) => chat.session)),
       );
       const started = openChat<Card>(
-        { session, title: unnamedTitle, messages: [] },
+        { session, title: chatTitle(""), messages: [] },
         "starting",
       );
       chats = [started, ...chats];
@@ -415,15 +389,21 @@ export function fakeConnection<Card>(
           : await pictureFrom(message.picture);
       const reply = pickReply(message);
       const { messages } = chat.snapshot;
-      if (!messages.some(({ kind }) => kind === "asked")) {
-        chat.title = message.text.slice(0, titleLength) || chat.title;
+      const firstQuestion = !messages.some(({ kind }) => kind === "asked");
+      if (firstQuestion && message.text.length > 0) {
+        chat.title = chatTitle(message.text);
       }
       chat.unplayed.push(reply);
       show(chat, {
         state: "working",
         messages: [
           ...messages,
-          askedMessage(messageId(chat), message.text, picture, message.answer),
+          askedMessage({
+            id: messageId(chat),
+            text: message.text,
+            ...(picture === undefined ? {} : { picture }),
+            ...(message.answer === undefined ? {} : { answer: message.answer }),
+          }),
         ],
       });
       play(chat);

@@ -1,47 +1,23 @@
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-} from "bun:test";
-import { fileURLToPath } from "node:url";
-import { type Browser, chromium, type Page, webkit } from "playwright";
+import { describe, expect } from "bun:test";
+import type { Page } from "playwright";
 import {
   gpsEntryStart,
   madeUpLatitude,
   turnedAndLocated,
 } from "../support/picture-file";
+import {
+  engines,
+  inBrowser,
+  openForEachTest,
+  servedPage,
+} from "../support/browser-test";
 
-const waitMilliseconds = 15_000;
 const mebibyte = 1_048_576;
-const engines = [
-  ["Chrome", () => chromium.launch({ channel: "chrome" })],
-  ["WebKit", () => webkit.launch()],
-] as const;
 
-const bundled = await Bun.build({
-  entrypoints: [
-    fileURLToPath(new URL("./picture-intake.tsx", import.meta.url)),
-  ],
-  target: "browser",
+const url = await servedPage({
+  entry: new URL("./picture-intake.tsx", import.meta.url),
+  title: "Pictures",
 });
-const script = await bundled.outputs[0]?.text();
-if (script === undefined) throw new Error("The picture page did not build.");
-const server = Bun.serve({
-  port: 0,
-  hostname: "localhost",
-  fetch: (request) =>
-    new URL(request.url).pathname === "/page.js"
-      ? new Response(script, { headers: { "content-type": "text/javascript" } })
-      : new Response(
-          '<!doctype html><title>Pictures</title><div id="page"></div><script type="module" src="/page.js"></script>',
-          { headers: { "content-type": "text/html" } },
-        ),
-});
-afterAll(() => server.stop(true));
 
 type Drawing = {
   readonly width: number;
@@ -106,7 +82,6 @@ const small: Drawing = {
 };
 
 describe.each(engines)("pictures in %s", (_, launch) => {
-  let browser: Browser;
   let page: Page;
 
   const says = (words: string) =>
@@ -166,20 +141,10 @@ describe.each(engines)("pictures in %s", (_, launch) => {
       url,
     );
 
-  beforeAll(async () => {
-    browser = await launch();
-  }, waitMilliseconds);
-  afterAll(() => browser.close());
-  beforeEach(async () => {
-    page = await browser.newPage();
-    page.setDefaultTimeout(waitMilliseconds);
-    await page.goto(server.url.href);
+  openForEachTest(launch, url, async (opened) => {
+    page = opened;
     await says("none");
-  }, waitMilliseconds);
-  afterEach(() => page.close());
-
-  const inBrowser = (name: string, run: () => Promise<void>) =>
-    test(name, run, waitMilliseconds);
+  });
 
   inBrowser(
     "a big picture becomes a JPEG 2048 on its longest side",

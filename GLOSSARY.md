@@ -262,6 +262,57 @@ To plant one small Fault at a time and show that Compare reports it and nothing 
 **Fault**:
 A wrong thing planted on purpose, such as a one pixel move, to show that a check would catch it.
 
+**New chat**:
+A Chat in which nothing has been sent yet. The Connection does not know it, so it has no session.
+
+**Reader**:
+The person using a Chat: who asks, chooses on Cards and reads the replies.
+
+**Browser page**:
+The page a test draws Parts on. It is held in memory, unless the test is a Browser test.
+
+**Styles**:
+The rules that say how Parts look. One list loads every Part's Styles in the order the look needs.
+
+**Reset**:
+The first Styles in the list. They remove what each browser adds by itself, so every Part starts from the same place.
+
+**Colours**:
+The named colours every Part uses, each with a light and a dark value. A project changes a name and never a Part.
+
+**Page base**:
+What every page holding Parts needs before the first Part: its margin, its letters, the ring around the focused button and the colour of chosen text.
+
+**Press feedback**:
+The small dip and dimming a button shows while a finger or a mouse holds it.
+
+**Hidden text**:
+Words a screen reader speaks that nobody sees.
+
+**Text size control**:
+The three buttons in the Title bar that set the Text size.
+
+**Focus**:
+Where typing and keys go now. A Behaviour moves it when something opens, closes or sends, so a person never loses their place.
+
+**Press**:
+Touching or clicking a control. The control looks pressed until the person lets go.
+
+**Held controls**:
+The controls a person is pressing right now, marked so they look pressed at once.
+
+**Escape**:
+The key that closes whatever is open on top, such as the Drawer.
+
+**Narrow**:
+A screen too thin to show the Chats list beside the Thread, so the list becomes a Drawer.
+
+**Place**:
+Where a person was in a Thread, saved so a reopened Chat returns there.
+
+**Stream pace**:
+The rules Stream timing follows: how many letters are due, where words may be cut and what waits its turn.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

@@ -1,0 +1,58 @@
+.box {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5em;
+  padding: 0.5em 0.5em 0.5em 1.25em;
+  border-radius: 1.625em;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.box textarea:focus-visible {
+  outline: none;
+}
+
+.box textarea {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.25em;
+  max-block-size: 9em;
+  padding: 0.3125em 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.625;
+  resize: none;
+  field-sizing: content;
+}
+
+.box textarea::placeholder {
+  color: var(--ink-soft);
+}
+
+.send {
+  display: grid;
+  place-items: center;
+  inline-size: 2.25em;
+  block-size: 2.25em;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--primary-ground);
+  color: var(--primary-ink);
+  cursor: pointer;
+  transition: opacity 220ms var(--ease);
+}
+
+.send:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+::view-transition-group(dock) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

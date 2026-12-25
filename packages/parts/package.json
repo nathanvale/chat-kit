@@ -4,12 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "test-run tests",
-    "test:browser": "test-run ./tests/browser/picture-intake.browser.ts"
+    "test:browser": "test-run ./tests/browser/picture-intake.browser.ts ./tests/browser/thread-follow.browser.ts"
   },
   "main": "src/index.ts",
   "peerDependencies": {
@@ -18,10 +19,13 @@
   },
   "devDependencies": {
     "@repo/test-support": "workspace:*",
+    "@storybook/react-vite": "11.0.7",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "happy-dom": "21.0.4",
     "playwright": "1.65.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "storybook": "11.0.7"
   }
 }

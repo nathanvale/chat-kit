@@ -1,0 +1,13 @@
+.reader {
+  --reader-scale: 1;
+  font-size: calc(1rem * var(--reader-scale));
+  line-height: 1.625;
+}
+
+.reader[data-text-size="larger"] {
+  --reader-scale: 1.2;
+}
+
+.reader[data-text-size="largest"] {
+  --reader-scale: 1.45;
+}
