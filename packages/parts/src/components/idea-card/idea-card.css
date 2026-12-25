@@ -57,7 +57,7 @@
   margin-block-start: 0.6em;
 }
 
-.idea-card .pill {
+:is(.idea-card, .picture-card) .pill {
   --pill-height: 2.25rem;
   position: relative;
   min-block-size: var(--pill-height);
@@ -66,7 +66,7 @@
   text-wrap: balance;
 }
 
-.idea-card .pill::before {
+:is(.idea-card, .picture-card) .pill::before {
   content: "";
   position: absolute;
   inset: calc((var(--pill-height) - var(--target)) / 2) 0;
