@@ -464,10 +464,14 @@ export async function runFallowGate(
   }
 }
 
-if (import.meta.main)
-  await runEntry(fallowGateRefusal, async () => {
-    const result = await runFallowGate(process.argv.slice(2), process.cwd());
-    process.stdout.write(result.stdout);
-    process.stderr.write(result.stderr);
-    return result.code;
-  });
+export async function printFallowGate(
+  args: readonly string[] = process.argv.slice(2),
+  root: string = process.cwd(),
+): Promise<number> {
+  const result = await runFallowGate(args, root);
+  process.stdout.write(result.stdout);
+  process.stderr.write(result.stderr);
+  return result.code;
+}
+
+if (import.meta.main) await runEntry(fallowGateRefusal, printFallowGate);
