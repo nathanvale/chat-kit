@@ -169,6 +169,18 @@ The Chats list on a narrow screen, opened over the Thread.
 **Chat words**:
 The words a project gives the Parts: its name, greeting, placeholder and notes.
 
+**Story**:
+One Part drawn in one state in the Storybook, with any checks that belong to that state.
+
+**Stories file**:
+The file beside a Part that holds all its Stories, named after the Part.
+
+**Default export**:
+The one value a tool reads from a file it opens by name, such as a Stories file or a settings file.
+
+**Vitest**:
+The test runner that opens every Story in a real browser and fails when one breaks.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->
