@@ -1,71 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import {
-  type ChatMessage,
-  type ChatSnapshot,
-  type FakeConnection,
-  type FakeConnectionOptions,
-  fakeConnection,
-  type OutgoingMessage,
-  type ReplyStep,
+import type {
+  ChatMessage,
+  FakeConnectionOptions,
+  OutgoingMessage,
+  ReplyStep,
 } from "../src";
-import { type TestClock, testClock } from "./support/test-clock";
-
-type PlantCard = { readonly plant: string };
-type Fixture = {
-  readonly clock: TestClock;
-  readonly connection: FakeConnection<PlantCard>;
-};
-
-const rerun =
-  "rerun: bun run --cwd packages/parts test fake-connection.test.ts";
-const pace = 10;
-const wholeReply = 10_000;
-
-function gardenConnection(
-  options: Omit<FakeConnectionOptions<PlantCard>, "clock" | "pace">,
-): Fixture {
-  const clock = testClock();
-  return { clock, connection: fakeConnection({ ...options, clock, pace }) };
-}
-
-async function arrived<T>({ clock }: Fixture, asked: Promise<T>): Promise<T> {
-  clock.advance(pace);
-  return asked;
-}
-
-async function startedChat(fixture: Fixture): Promise<string> {
-  return arrived(fixture, fixture.connection.startChat());
-}
-
-async function send(
-  fixture: Fixture,
-  session: string,
-  message: OutgoingMessage,
-): Promise<void> {
-  await arrived(fixture, fixture.connection.sendMessage(session, message));
-}
-
-function follow(
-  { connection }: Fixture,
-  session: string,
-  signal: AbortSignal,
-): AsyncIterator<ChatSnapshot<PlantCard>> {
-  const snapshots = connection.followChat(session, signal);
-  return snapshots[Symbol.asyncIterator]();
-}
-
-async function snapshotOf(
-  { connection }: Fixture,
-  session: string,
-): Promise<ChatSnapshot<PlantCard>> {
-  for await (const snapshot of connection.followChat(
-    session,
-    new AbortController().signal,
-  )) {
-    return snapshot;
-  }
-  throw new Error(`No snapshot came for ${session}. ${rerun}`);
-}
+import {
+  arrived,
+  follow,
+  gardenConnection,
+  pace,
+  type PlantCard,
+  rerun,
+  send,
+  snapshotOf,
+  startedChat,
+  wholeReply,
+} from "./support/fake-connection";
 
 async function wordsAfterReply(
   steps: readonly ReplyStep<PlantCard>[],
