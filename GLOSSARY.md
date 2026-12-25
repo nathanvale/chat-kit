@@ -220,6 +220,27 @@ The person using a Chat: who asks, chooses on Cards and reads the replies.
 **Browser page**:
 The page a test draws Parts on. It is held in memory, unless the test is a Browser test.
 
+**Styles**:
+The rules that say how Parts look. One list loads every Part's Styles in the order the look needs.
+
+**Reset**:
+The first Styles in the list. They remove what each browser adds by itself, so every Part starts from the same place.
+
+**Colours**:
+The named colours every Part uses, each with a light and a dark value. A project changes a name and never a Part.
+
+**Page base**:
+What every page holding Parts needs before the first Part: its margin, its letters, the ring around the focused button and the colour of chosen text.
+
+**Press feedback**:
+The small dip and dimming a button shows while a finger or a mouse holds it.
+
+**Hidden text**:
+Words a screen reader speaks that nobody sees.
+
+**Text size control**:
+The three buttons in the Title bar that set the Text size.
+
 **Focus**:
 Where typing and keys go now. A Behaviour moves it when something opens, closes or sends, so a person never loses their place.
 

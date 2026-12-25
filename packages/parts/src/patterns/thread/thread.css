@@ -1,0 +1,47 @@
+.thread {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block-end: 2em;
+}
+
+.thread:not([data-following="false"]) {
+  overflow-anchor: none;
+}
+
+.thread[data-settling] {
+  visibility: hidden;
+}
+
+.column {
+  inline-size: min(100%, 50.5em);
+  margin-inline: auto;
+  padding-inline: 1.25em;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4em;
+  padding-block: 1.5em 2em;
+}
+
+.dock {
+  position: relative;
+  z-index: 1;
+  padding-block-end: max(0.9em, env(safe-area-inset-bottom, 0px));
+  background: var(--ground);
+  view-transition-name: dock-ground;
+}
+
+.thread:has(+ .dock > [data-above-box]) > .messages {
+  padding-block-end: 5em;
+}
+
+.dock-note {
+  margin: 0.5em 0 0;
+  text-align: center;
+  font-size: 0.75em;
+  line-height: 1.333;
+  color: var(--ink-soft);
+}

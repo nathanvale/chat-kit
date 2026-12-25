@@ -1,0 +1,14 @@
+.notice {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.8em 1em;
+  border-radius: 0.8em;
+  background: var(--surface);
+}
+
+.notice .icon {
+  color: var(--warn);
+  margin-block-start: 0.18em;
+}
