@@ -25,3 +25,5 @@
 @import "./components/title-bar/title-bar.css";
 @import "./components/text-size-control/text-size-control.css";
 @import "./atoms/skeleton-line/skeleton-line.css";
+@import "./components/idea-card/idea-card.css";
+@import "./components/idea-cards/idea-cards.css";

@@ -1,0 +1,28 @@
+.idea-set {
+  position: relative;
+}
+
+.idea-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-delay: calc(sibling-index() * 0.1s)) {
+    .idea-cards[data-fresh="true"] > .idea-card {
+      animation: idea-arrive 220ms ease-out both;
+      animation-delay: calc(min(sibling-index() - 1, 4) * 40ms);
+    }
+  }
+}
+
+@keyframes idea-arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.5em;
+  }
+}

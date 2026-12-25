@@ -56,6 +56,8 @@ export {
   useThreadFollow,
 } from "./behaviour/thread-follow";
 export { ChatRow } from "./components/chat-row/chat-row";
+export type { Idea } from "./components/idea-card/idea-card";
+export { IdeaCards } from "./components/idea-cards/idea-cards";
 export { JumpArrow } from "./components/jump-arrow/jump-arrow";
 export { Message } from "./components/message/message";
 export { MessageBox } from "./components/message-box/message-box";
