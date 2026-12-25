@@ -169,6 +169,15 @@ The Chats list on a narrow screen, opened over the Thread.
 **Chat words**:
 The words a project gives the Parts: its name, greeting, placeholder and notes.
 
+**Message content**:
+One thing inside a Message: words, a Picture or a Card. A Message holds several, in order.
+
+**Card answer**:
+Which Card a person answered and which choice they made. It is saved with the Message, so a reopened Chat still shows it.
+
+**Card choice**:
+Whether a Card is still open, has a chosen answer, or belongs to an earlier moment.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

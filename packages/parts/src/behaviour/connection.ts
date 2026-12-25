@@ -1,4 +1,4 @@
-import type { Chat, ChatMessage } from "./chat";
+import type { CardAnswer, Chat, ChatMessage } from "./chat";
 
 export type SavedChat = { readonly session: string; readonly title: string };
 
@@ -10,6 +10,7 @@ export type ChatSnapshot<Card> = Pick<
 export type OutgoingMessage = {
   readonly text: string;
   readonly picture?: File;
+  readonly answer?: CardAnswer;
 };
 
 export type ChatConnection<Card> = {

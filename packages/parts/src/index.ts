@@ -1,8 +1,11 @@
 export type {
+  CardAnswer,
+  CardChoice,
   CardTurn,
   Chat,
   ChatMessage,
   ChatWords,
+  MessageContent,
   Picture,
 } from "./behaviour/chat";
 export type {
