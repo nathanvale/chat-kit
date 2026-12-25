@@ -101,6 +101,7 @@ function ReplyContent<Card>({
         card={content.card}
         choice={choiceOn(content.id, message, thread.messages)}
         busy={thread.busy}
+        arriving={reveal.arrived.has(content.id)}
         unknownCard={thread.unknownCard}
         drawCard={thread.drawCard}
         onAnswer={thread.onAnswer}

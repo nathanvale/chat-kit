@@ -63,6 +63,7 @@ type ReplyReveal<Card> = {
   readonly shown: RevealShown;
   readonly fresh: ReadonlyMap<string, number>;
   readonly paced: ReadonlySet<string>;
+  readonly arrived: ReadonlySet<string>;
   readonly textOf: (
     words: WordsContent,
     message: ChatMessage<Card>,
@@ -76,13 +77,19 @@ function sameShown(a: RevealShown, b: RevealShown): boolean {
 type RevealSeen = {
   readonly place: string;
   readonly known: ReadonlySet<string>;
+  readonly arrived: ReadonlySet<string>;
   readonly shown: number;
 };
 
 type Identified = { readonly id: string };
 
 function seenAt(place: string, contents: readonly Identified[]): RevealSeen {
-  return { place, known: new Set(contents.map(({ id }) => id)), shown: 0 };
+  return {
+    place,
+    known: new Set(contents.map(({ id }) => id)),
+    arrived: new Set(),
+    shown: 0,
+  };
 }
 
 function withKnown(
@@ -93,6 +100,16 @@ function withKnown(
     ...seen,
     known: new Set([...seen.known, ...contents.map(({ id }) => id)]),
     shown: 0,
+  };
+}
+
+function withArrived(
+  seen: RevealSeen,
+  contents: readonly Identified[],
+): RevealSeen {
+  return {
+    ...withKnown(seen, contents),
+    arrived: new Set([...seen.arrived, ...contents.map(({ id }) => id)]),
   };
 }
 
@@ -179,7 +196,7 @@ export function useStreamTiming<Card>(
       if (pace.current.shown >= total) {
         pace.current = null;
         setPaced((all) => new Set([...all, ...wordsIds(current)]));
-        setSeen((now) => withKnown(now, current));
+        setSeen((now) => withArrived(now, current));
         return;
       }
       const reached = pace.current.shown;
@@ -201,6 +218,7 @@ export function useStreamTiming<Card>(
     shown,
     fresh: new Map(fresh.map(({ id }, index) => [id, index])),
     paced,
+    arrived: new Set([...seen.arrived, ...fresh.map(({ id }) => id)]),
     textOf,
   };
 }

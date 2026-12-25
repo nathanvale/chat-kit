@@ -12,6 +12,7 @@ type ThreadCardProps<Card> = {
   readonly card: Card;
   readonly choice: CardChoice;
   readonly busy: boolean;
+  readonly arriving: boolean;
   readonly unknownCard?: string | undefined;
   readonly drawCard: DrawCard<Card>;
   readonly onAnswer: (text: string, answer: CardAnswer) => void;
@@ -46,11 +47,13 @@ class CardBoundary extends Component<BoundaryProps, BoundaryState> {
 function DrawnCard<Card>(
   props: ThreadCardProps<Card> & { readonly instead: ReactNode },
 ) {
-  const { id, card, choice, busy, drawCard, onAnswer, instead } = props;
+  const { id, card, choice, busy, arriving } = props;
+  const { drawCard, onAnswer, instead } = props;
   const drawn = drawCard(card, {
     id,
     choice,
     busy,
+    arriving,
     choose: (chosen, text) => onAnswer(text, { card: id, choice: chosen }),
   });
   return drawn === undefined ? instead : drawn;

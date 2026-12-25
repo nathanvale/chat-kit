@@ -70,6 +70,7 @@ export type CardTurn = {
   readonly id: string;
   readonly choice: CardChoice;
   readonly busy: boolean;
+  readonly arriving: boolean;
   readonly choose: (choice: string, text: string) => void;
 };
 
