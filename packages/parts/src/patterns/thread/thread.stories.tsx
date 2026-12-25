@@ -11,6 +11,7 @@ import {
   gardenWords,
   replied,
 } from "../chat-screen/story-chats";
+import { underATitle } from "./story-thread";
 import { Thread } from "./thread";
 
 const saved = chatFrom<GardenCard>("garden", "My garden");
@@ -19,6 +20,7 @@ const answer = replied("answer", "**Ferns** and *mint* do well.");
 const talk: Chat<GardenCard> = { ...saved, messages: [question, answer] };
 
 const meta = {
+  ...underATitle,
   title: "Patterns/Thread",
   component: Thread<GardenCard>,
   args: {
@@ -32,19 +34,6 @@ const meta = {
     ideas: gardenStarters,
     drawCard: drawGardenCard,
   },
-  decorators: [
-    (Story) => (
-      <main className="main" style={{ blockSize: "100dvh" }}>
-        <div />
-        <Story />
-      </main>
-    ),
-  ],
-  parameters: {
-    layout: "fullscreen",
-    docs: { story: { inline: false, height: "560px" } },
-  },
-  globals: { viewport: { value: "phone" } },
 } satisfies Meta<typeof Thread<GardenCard>>;
 
 export default meta;

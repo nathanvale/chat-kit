@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 import { gardenWords } from "../chat-screen/story-chats";
+import { underATitle } from "../thread/story-thread";
 import { LoadingThread } from "./loading-thread";
 
 const meta = {
+  ...underATitle,
   title: "Patterns/Loading thread",
   component: LoadingThread,
   args: {
@@ -15,19 +17,6 @@ const meta = {
       onSend: fn((event) => event.preventDefault()),
     },
   },
-  decorators: [
-    (Story) => (
-      <main className="main" style={{ blockSize: "100dvh" }}>
-        <div />
-        <Story />
-      </main>
-    ),
-  ],
-  parameters: {
-    layout: "fullscreen",
-    docs: { story: { inline: false, height: "560px" } },
-  },
-  globals: { viewport: { value: "phone" } },
 } satisfies Meta<typeof LoadingThread>;
 
 export default meta;
