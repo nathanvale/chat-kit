@@ -101,6 +101,7 @@ export function Thread<Card>(props: ThreadProps<Card>) {
       <section
         aria-label="Chat"
         className="thread"
+        tabIndex={0}
         data-settling={onServer() ? "" : undefined}
         ref={follow.box}
         onScroll={follow.onScroll}

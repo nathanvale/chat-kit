@@ -73,6 +73,22 @@ export const AwayFromTheEnd: Story = {
   },
 };
 
+export const ReachedByKeyboard: Story = {
+  play: async () => {
+    await openSavedChat(longChat);
+    screen.getByRole("button", { name: "Largest text" }).focus();
+    await userEvent.tab();
+    await expect(thread()).toHaveFocus();
+    await expect(thread()).toHaveStyle({
+      outlineStyle: "solid",
+      outlineWidth: "2px",
+      outlineOffset: "-2px",
+    });
+    await userEvent.tab();
+    await expect(messageBox()).toHaveFocus();
+  },
+};
+
 export const JumpedBack: Story = {
   play: async () => {
     await openSavedChat(longChat);
