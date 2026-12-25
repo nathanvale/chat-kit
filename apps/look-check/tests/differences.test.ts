@@ -45,6 +45,7 @@ function compare(baseline: string, seen: string) {
     seen,
     pictures,
     leftBehind: [],
+    fixes: [],
   });
 }
 

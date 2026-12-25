@@ -61,8 +61,10 @@ function told(difference: Difference): string {
 }
 
 await runCommand(async () => {
-  const { values } = parseArgs({ options: { out: { type: "string" } } });
-  const drawn = sideFrom("source");
+  const { values } = parseArgs({
+    options: { out: { type: "string" }, side: { type: "string" } },
+  });
+  const drawn = sideFrom(values.side ?? "source");
   const baseline = await baselineFolder(process.env.SOURCE_RECORDING);
   const all = emptyOutFolder(values.out, baseline);
   let proven = true;

@@ -4,6 +4,7 @@ import { type Choice, choicePaths, choiceFrom } from "./choice";
 import { type Difference, differencesIn } from "./differences";
 import { type DrawAgainReport, drawAgain } from "./draw-again";
 import type { Fault } from "./faults";
+import { fixedOnPurpose } from "./fixed-on-purpose";
 import { sourceFolder } from "./folders";
 import { leftBehindOnPurpose } from "./left-behind";
 import { recordSide } from "./record-side";
@@ -108,6 +109,7 @@ export async function compareSide({
       seen,
       pictures,
       leftBehind: drawn.side === "kit" ? leftBehindOnPurpose : [],
+      fixes: drawn.side === "kit" ? fixedOnPurpose : [],
     });
   };
   const paths = choicePaths(choice);

@@ -2,6 +2,7 @@ import { dirname, join } from "node:path";
 import { mkdir } from "node:fs/promises";
 import pixelmatch from "pixelmatch";
 import { PNG } from "pngjs";
+import { withFixedOnPurpose } from "./fixed-on-purpose";
 import { withoutLeftBehind } from "./left-behind";
 
 export type Difference = { readonly path: string } & (
@@ -27,6 +28,7 @@ export type Difference = { readonly path: string } & (
 
 type Recordings = {
   readonly leftBehind: Parameters<typeof withoutLeftBehind>[2];
+  readonly fixes: Parameters<typeof withFixedOnPurpose>[2];
   readonly baseline: string;
   readonly seen: string;
   readonly pictures: string;
@@ -200,9 +202,14 @@ export async function differencesIn(
     sourceCode.split("\n"),
     recordings.leftBehind,
   );
+  const fixes = withFixedOnPurpose(path, remaining, recordings.fixes);
   return [
-    ...problems.map((reason) => ({ kind: "problem" as const, path, reason })),
-    ...codeDifferences(path, remaining, seenCode.split("\n")),
+    ...[...problems, ...fixes.problems].map((reason) => ({
+      kind: "problem" as const,
+      path,
+      reason,
+    })),
+    ...codeDifferences(path, fixes.fixed, seenCode.split("\n")),
     ...measurementDifferences(
       path,
       withoutMeasured(sourceSizes, goneSelectors),

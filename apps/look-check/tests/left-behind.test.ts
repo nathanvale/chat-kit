@@ -61,8 +61,14 @@ test("controls and the scenes an entry rules out are left whole", () => {
 });
 
 test("a measured part outside the element is still measured", () => {
-  const outside = ['  <p class="pin">', ...code];
-  expect(
-    withoutLeftBehind("scenes/empty/phone", outside, list).goneSelectors,
-  ).toEqual([]);
+  const pin = '  <p class="pin">';
+  const unpinned = code.filter((line) => line.trim() !== pin.trim());
+  for (const outside of [
+    [pin, ...code],
+    [...unpinned, pin],
+  ]) {
+    expect(
+      withoutLeftBehind("scenes/empty/phone", outside, list).goneSelectors,
+    ).toEqual([]);
+  }
 });

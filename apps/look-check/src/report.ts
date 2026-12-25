@@ -2,6 +2,7 @@ import { join } from "node:path";
 import type { Choice } from "./choice";
 import type { Difference } from "./differences";
 import type { DrawAgainReport } from "./draw-again";
+import { fixedOnPurpose } from "./fixed-on-purpose";
 import { leftBehindOnPurpose } from "./left-behind";
 
 type Report = {
@@ -62,6 +63,13 @@ function markdown({ side, paths, differences, drawnAgain }: Report): string {
     "",
     ...leftBehindOnPurpose.map(({ name, reason }) => `- ${name}: ${reason}`),
     "",
+    "Fixed on purpose after the move, when the kit side is compared:",
+    "",
+    ...fixedOnPurpose.map(
+      ({ name, attribute, source, kit, reason }) =>
+        `- ${name}, ${attribute}: source ${short(source)}, kit ${short(kit)}. ${reason}`,
+    ),
+    "",
     ...drawnAgain.map(
       ({ path, pixels, tries, matched }) =>
         `- ${path}, drawn again: ${String(pixels)} pixels differed at first, and it ${matched ? "matched exactly" : "never matched"} in ${String(tries)} more tries`,
@@ -91,7 +99,7 @@ export async function writeReport(
 ): Promise<string> {
   await Bun.write(
     join(out, "report.json"),
-    `${JSON.stringify({ ...report, leftBehindOnPurpose }, null, 1)}\n`,
+    `${JSON.stringify({ ...report, leftBehindOnPurpose, fixedOnPurpose }, null, 1)}\n`,
   );
   const file = join(out, "report.md");
   await Bun.write(file, markdown(report));
