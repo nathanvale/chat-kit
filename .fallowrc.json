@@ -91,7 +91,8 @@
       "tsconfig.json",
       "packages/parts/tsconfig.json",
       "apps/storybook/tsconfig.json",
-      "apps/look-check/tsconfig.json"
+      "apps/look-check/tsconfig.json",
+      "apps/example/tsconfig.json"
     ],
     "require": "complete"
   },
