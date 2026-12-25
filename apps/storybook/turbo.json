@@ -1,0 +1,27 @@
+{
+  "$schema": "../../node_modules/turbo/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "description": "Build the browsable Storybook. Stories and styles live in packages/parts, so its source is an input here.",
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/parts/src/**"],
+      "env": ["RENDERER"]
+    },
+    "test": {
+      "description": "Run every story on Redact in Chrome, in both themes, after the same stories pass on React.",
+      "dependsOn": ["test:react"],
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/parts/src/**"],
+      "env": ["RENDERER", "BROWSER"],
+      "outputs": []
+    },
+    "test:react": {
+      "description": "Run every story on ordinary React in Chrome, in both themes.",
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/parts/src/**"],
+      "env": ["BROWSER"],
+      "outputs": []
+    },
+    "typecheck": {
+      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/packages/parts/src/**"]
+    }
+  }
+}
