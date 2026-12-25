@@ -6,14 +6,19 @@ import type { ChatConnection } from "./connection";
 
 export type ChatState<Card> = ChatView<Card> & ChatActions<Card>;
 
+type UseChatOptions = {
+  readonly clock?: Clock;
+  readonly open?: string | undefined;
+};
+
 export function useChat<Card>(
   connection: ChatConnection<Card>,
-  clock: Clock = browserClock,
+  { clock = browserClock, open }: UseChatOptions = {},
 ): ChatState<Card> {
   const [held] = useState(() => ({
     connection,
     clock,
-    store: chatStore<Card>(connection),
+    store: chatStore<Card>(connection, open),
   }));
   const { store } = held;
   const view = useSyncExternalStore(store.subscribe, store.read, store.read);

@@ -1,6 +1,10 @@
 import { describe, expect, jest, test } from "bun:test";
 import { createElement, useLayoutEffect } from "react";
-import { announcementFor, type Chat, useAnnouncement } from "../src";
+import type { Chat } from "../src";
+import {
+  announcementFor,
+  useAnnouncement,
+} from "../src/behaviour/announcement";
 import { browserPage } from "./support/browser-page";
 import {
   asked,
@@ -36,7 +40,7 @@ describe("what is spoken", () => {
       problem("problem-1", "Error: Error: The garden did not answer."),
     ];
     expect(announcementFor(messages, spokenCard)).toBe(
-      "Here is mint for shade. A card about basil. Water it. The garden did not answer.",
+      "Here is mint for shade. A card about basil. A garden bed Water it. The garden did not answer.",
     );
   });
 

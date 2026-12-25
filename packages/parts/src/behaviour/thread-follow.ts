@@ -10,7 +10,7 @@ import { focusById } from "./focus";
 
 const followSlack = 60;
 
-export function threadFollow(box: {
+function threadFollow(box: {
   readonly scrollHeight: number;
   readonly scrollTop: number;
   readonly clientHeight: number;

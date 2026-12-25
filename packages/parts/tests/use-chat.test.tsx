@@ -52,7 +52,7 @@ async function openChat(
   const used = wrap(connection);
   const history: ChatState<PlantCard>[] = [];
   function Probe() {
-    const chat = useChat(used, clock);
+    const chat = useChat(used, { clock });
     history.push(chat);
     return null;
   }

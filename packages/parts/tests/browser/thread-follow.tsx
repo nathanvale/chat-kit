@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { focusSend, useNarrow, useThreadFollow } from "../../src/index";
+import { useNarrow } from "../../src/behaviour/focus";
+import { focusSend, useThreadFollow } from "../../src/behaviour/thread-follow";
 
 const rows = Array.from({ length: 12 }, (_, index) => `row-${String(index)}`);
 

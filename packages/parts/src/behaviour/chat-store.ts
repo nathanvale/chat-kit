@@ -116,6 +116,7 @@ function afterArrival<Card>(
 
 export function chatStore<Card>(
   connection: Pick<ChatConnection<Card>, "startChat" | "sendMessage">,
+  open?: string,
 ): ChatStore<Card> {
   const listeners = new Set<() => void>();
   const pictures = new Set<string>();
@@ -126,7 +127,10 @@ export function chatStore<Card>(
     unsent: [newChat(firstChatId)],
     opened: new Map(),
     notes: new Map(),
-    shown: { kind: "unsent", id: firstChatId },
+    shown:
+      open === undefined
+        ? { kind: "unsent", id: firstChatId }
+        : { kind: "saved", session: open, title: chatTitle("") },
     busy: false,
   };
   let view = viewOf(stored);
