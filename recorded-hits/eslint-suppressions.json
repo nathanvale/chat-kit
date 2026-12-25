@@ -1,0 +1,732 @@
+{
+  "scripts/branch-changes.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 6
+    }
+  },
+  "scripts/check-commit-labels.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/check-fallow-gate.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 1
+    }
+  },
+  "scripts/check-fallow.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 2
+    }
+  },
+  "scripts/check-file-size.ts": {
+    "repository/git-path-list-owner": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 6
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 2
+    }
+  },
+  "scripts/check-gated-paths.ts": {
+    "repository/git-path-list-owner": {
+      "count": 4,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 7
+    }
+  },
+  "scripts/check-in-process-functions.ts": {
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 3
+    }
+  },
+  "scripts/check-names.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-whole-body-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 2
+    }
+  },
+  "scripts/check-recorded-health-sizes.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 9
+    }
+  },
+  "scripts/check-standards-block.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 2
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 3
+    }
+  },
+  "scripts/check-template-owned-paths.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 7
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 1
+    }
+  },
+  "scripts/check-test-counts.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
+    }
+  },
+  "scripts/check-test-only-exports.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 3
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 10
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 3
+    }
+  },
+  "scripts/commit-labels/labels.ts": {
+    "repository/git-path-list-owner": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 1
+    }
+  },
+  "scripts/fallow-audit-report.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "scripts/fallow-entry-moves.ts": {
+    "repository/git-path-list-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "scripts/fallow-health-at-base-settings.ts": {
+    "repository/git-path-list-owner": {
+      "count": 4,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 5,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 18
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 5
+    }
+  },
+  "scripts/fallow-process.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "scripts/fallow-upgrade-allowance.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/git-environment.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 5
+    }
+  },
+  "scripts/glossary-additions.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 2
+    }
+  },
+  "scripts/glossary-map.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 17
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 3
+    }
+  },
+  "scripts/glossary-ownership.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/glossary.ts": {
+    "repository/git-path-list-owner": {
+      "count": 5,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 5,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 11
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 2
+    }
+  },
+  "scripts/marked-block.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
+    }
+  },
+  "scripts/mise-adapter.ts": {
+    "repository/decoder-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "scripts/name-moves.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/name-words.ts": {
+    "repository/git-path-list-owner": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 5,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 7
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 6
+    }
+  },
+  "scripts/package-lister.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 6
+    }
+  },
+  "scripts/plain-words.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 8
+    }
+  },
+  "scripts/process-runner.ts": {
+    "repository/decoder-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 3
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/prose-gate.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 1
+    }
+  },
+  "scripts/public-declarations.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/public-surface.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 4,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 7
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 3
+    }
+  },
+  "scripts/recorded-health-growth.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 6
+    }
+  },
+  "scripts/recorded-hits-git.ts": {
+    "repository/git-path-list-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
+    }
+  },
+  "scripts/repo-settings.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 9
+    }
+  },
+  "scripts/repository-glossary.ts": {
+    "repository/git-path-list-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/repository-settings/fixture-file-seam.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 2
+    }
+  },
+  "scripts/repository-settings/github-seam.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 4,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 4
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 1
+    }
+  },
+  "scripts/repository-settings/ruleset-record.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/repository-settings/settings-definition.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 2
+    }
+  },
+  "scripts/repository-settings/workflow-checks.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 2
+    }
+  },
+  "scripts/repository.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 10
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 1
+    }
+  },
+  "scripts/rewrites/expect-messages.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 9
+    }
+  },
+  "scripts/root-file.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 5
+    }
+  },
+  "scripts/staged-texts.ts": {
+    "repository/git-path-list-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 3,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "scripts/strict-text.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    }
+  },
+  "scripts/surface-match.ts": {
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 10
+    }
+  },
+  "scripts/toolchain-diagnostics.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 2
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 5
+    }
+  },
+  "scripts/toolchain-files.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 2
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 3
+    }
+  },
+  "scripts/toolchain-workflows.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    }
+  },
+  "packages/repository-checks/src/build-bundles.ts": {
+    "repository/no-lossy-text-encoding": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-whole-body-text": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 9
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 4
+    }
+  },
+  "packages/test-support/src/git-environment.ts": {
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 5
+    }
+  },
+  "packages/test-support/src/loopback-connect-probe.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 2
+    }
+  },
+  "packages/test-support/src/process-runner.ts": {
+    "repository/decoder-owner": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 3
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 3
+    }
+  },
+  "packages/test-support/src/test-run-folder.ts": {
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 1
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 1
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 1
+    }
+  },
+  "packages/test-support/src/test-run-report.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-text-encoding": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 2
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 2
+    },
+    "repository/rooted-file-reads": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/514: recorded when rooted-file-reads landed",
+      "count": 2
+    }
+  },
+  "packages/test-support/src/test-run.ts": {
+    "repository/decoder-owner": {
+      "count": 1,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-lossy-buffer-text": {
+      "count": 2,
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/512: recorded when strict decoding landed"
+    },
+    "repository/no-swallowed-catch": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/517: recorded when no-swallowed-catch landed",
+      "count": 5
+    },
+    "repository/repair-through-refusal-line": {
+      "approved": "https://github.com/nathanvale/agent-repo-template/issues/515: recorded when repair-through-refusal-line landed",
+      "count": 4
+    }
+  }
+}
