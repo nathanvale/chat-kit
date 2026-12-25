@@ -1,6 +1,6 @@
-import type { ChatWords } from "@repo/parts";
+import { ChatScreen, ChatsList, type ChatWords } from "@repo/parts";
+import "@repo/parts/styles.css";
 import type { SourceWords } from "../source-words";
-import { KitScreen } from "./kit-screen";
 import type { Side } from "./side";
 import { startSide } from "./start-side";
 
@@ -38,22 +38,44 @@ function chatWords({
   };
 }
 
-const KitChat: Side = ({ connection, textSize }) => {
+const KitChat: Side = ({ connection, list, open, textSize }) => {
   const given = givenWords();
+  const slots = {
+    aboveList: (
+      <button className="side-row" type="button">
+        {given.rowAboveTheList}
+      </button>
+    ),
+    belowList: <p className="side-note">{given.noteBelowTheList}</p>,
+  };
+  if (list === "loading") {
+    return (
+      <div className="reader" data-text-size={textSize}>
+        <ChatsList
+          {...slots}
+          name={given.name}
+          chats={[]}
+          activeId=""
+          open
+          modal={false}
+          inert={false}
+          loading
+          onNew={() => undefined}
+          onChoose={() => undefined}
+        />
+      </div>
+    );
+  }
   document.cookie = `${storageKey}=${textSize}; path=/; samesite=lax`;
   return (
-    <KitScreen
+    <ChatScreen
+      {...slots}
       words={chatWords(given)}
       starters={given.starters}
       connection={connection}
+      open={open ?? undefined}
       drawCard={() => undefined}
       storageKey={storageKey}
-      aboveList={
-        <button className="side-row" type="button">
-          {given.rowAboveTheList}
-        </button>
-      }
-      belowList={<p className="side-note">{given.noteBelowTheList}</p>}
     />
   );
 };

@@ -34,34 +34,69 @@ type Recordings = {
 
 const fileEndings = [".html.txt", ".json", ".png"] as const;
 
-function codeDifference(
+const sameLinesInARow = 2;
+
+function meetAgain(
+  source: readonly string[],
+  seen: readonly string[],
+): readonly [number, number] {
+  const furthest = source.length + seen.length;
+  for (let apart = 1; apart < furthest; apart += 1) {
+    for (let skipped = 0; skipped <= apart; skipped += 1) {
+      const [left, right] = [
+        source.slice(skipped),
+        seen.slice(apart - skipped),
+      ];
+      const same = Math.min(sameLinesInARow, left.length, right.length);
+      if (same === 0) continue;
+      if (Bun.deepEquals(left.slice(0, same), right.slice(0, same))) {
+        return [skipped, apart - skipped];
+      }
+    }
+  }
+  return [source.length, seen.length];
+}
+
+function codeDifferences(
   path: string,
   source: readonly string[],
   seen: readonly string[],
 ): readonly Difference[] {
-  if (Bun.deepEquals(source, seen)) return [];
-  let start = 0;
-  while (source[start] === seen[start]) start += 1;
-  let end = 0;
-  while (
-    end < Math.min(source.length, seen.length) - start &&
-    source.at(-1 - end) === seen.at(-1 - end)
-  ) {
-    end += 1;
-  }
-  return [
-    {
+  const found: Difference[] = [];
+  let [left, right] = [0, 0];
+  while (left < source.length || right < seen.length) {
+    if (source[left] === seen[right]) {
+      left += 1;
+      right += 1;
+      continue;
+    }
+    const [less, more] = meetAgain(source.slice(left), seen.slice(right));
+    found.push({
       kind: "page code",
       path,
-      line: start + 1,
-      source: source.slice(start, source.length - end),
-      seen: seen.slice(start, seen.length - end),
-    },
-  ];
+      line: left + 1,
+      source: source.slice(left, left + less),
+      seen: seen.slice(right, right + more),
+    });
+    left += less;
+    right += more;
+  }
+  return found;
 }
 
 function isGroup(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === "object" && value !== null;
+}
+
+function withoutMeasured(sizes: unknown, gone: readonly string[]): unknown {
+  if (!isGroup(sizes) || !Array.isArray(sizes.measured)) return sizes;
+  return {
+    ...sizes,
+    measured: sizes.measured.filter(
+      (one: unknown) =>
+        !isGroup(one) || !gone.some((selector) => selector === one.selector),
+    ),
+  };
 }
 
 function named(value: Readonly<Record<string, unknown>>) {
@@ -160,15 +195,19 @@ export async function differencesIn(
     read(baseline, ".json").json(),
     read(seen, ".json").json(),
   ]);
-  const { remaining, problems } = withoutLeftBehind(
+  const { remaining, problems, goneSelectors } = withoutLeftBehind(
     path,
     sourceCode.split("\n"),
     recordings.leftBehind,
   );
   return [
     ...problems.map((reason) => ({ kind: "problem" as const, path, reason })),
-    ...codeDifference(path, remaining, seenCode.split("\n")),
-    ...measurementDifferences(path, sourceSizes, seenSizes),
+    ...codeDifferences(path, remaining, seenCode.split("\n")),
+    ...measurementDifferences(
+      path,
+      withoutMeasured(sourceSizes, goneSelectors),
+      seenSizes,
+    ),
     ...(await pictureDifference(path, recordings)),
   ];
 }

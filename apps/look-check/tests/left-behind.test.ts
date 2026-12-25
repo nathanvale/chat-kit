@@ -6,6 +6,7 @@ const list = [
     name: "garden map",
     opening: '  <dialog class="map">',
     reason: "Only the garden has one.",
+    holdsMeasured: { selector: ".pin", line: / class="pin"/ },
     neverIn: ["loading-list"],
   },
 ] as const;
@@ -15,7 +16,7 @@ const code = [
   '  <dialog class="other">',
   '    "Other"',
   '  <dialog class="map">',
-  "    <p>",
+  '    <p class="pin">',
   '      "Map"',
   '  <p class="sr-only">',
   "",
@@ -31,6 +32,7 @@ test("only the named element and what is inside it are left behind", () => {
       "",
     ],
     problems: [],
+    goneSelectors: [".pin"],
   });
 });
 
@@ -53,6 +55,14 @@ test("controls and the scenes an entry rules out are left whole", () => {
     expect(withoutLeftBehind(path, code, list)).toEqual({
       remaining: code,
       problems: [],
+      goneSelectors: [],
     });
   }
+});
+
+test("a measured part outside the element is still measured", () => {
+  const outside = ['  <p class="pin">', ...code];
+  expect(
+    withoutLeftBehind("scenes/empty/phone", outside, list).goneSelectors,
+  ).toEqual([]);
 });

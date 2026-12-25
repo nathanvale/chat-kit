@@ -27,7 +27,7 @@ function told(difference: Difference): string {
     case "missing":
       return short(difference.reason);
     case "page code":
-      return `line ${String(difference.line)}: source \`${short(difference.source)}\`, seen \`${short(difference.seen)}\``;
+      return `source \`${short(difference.source)}\`, seen \`${short(difference.seen)}\``;
     case "measurement":
       return `${difference.place}: source \`${short(difference.source)}\`, seen \`${short(difference.seen)}\``;
     case "picture":
@@ -42,6 +42,13 @@ function told(difference: Difference): string {
 function markdown({ side, paths, differences, drawnAgain }: Report): string {
   const wrong = new Set(differences.map(({ path }) => path));
   const kinds = Map.groupBy(differences, ({ kind }) => kind);
+  const groups = [
+    ...Map.groupBy(
+      differences.filter(({ kind }) => kind !== "picture"),
+      (difference) => `${difference.kind}, ${told(difference)}`,
+    ),
+  ].toSorted(([, left], [, right]) => right.length - left.length);
+  const pictures = differences.filter(({ kind }) => kind === "picture");
   const lines = [
     `# Look check of the ${side} side`,
     "",
@@ -59,16 +66,20 @@ function markdown({ side, paths, differences, drawnAgain }: Report): string {
       ({ path, pixels, tries, matched }) =>
         `- ${path}, drawn again: ${String(pixels)} pixels differed at first, and it ${matched ? "matched exactly" : "never matched"} in ${String(tries)} more tries`,
     ),
-    ...differences
+    ...pictures
+      .slice(0, mostLines)
+      .map((difference) => `- ${difference.path}: ${told(difference)}`),
+    "",
+    ...groups
       .slice(0, mostLines)
       .map(
-        (difference) =>
-          `- ${difference.path}, ${difference.kind}: ${told(difference)}`,
+        ([text, all]) =>
+          `- ${String(all.length)} times, first in ${all[0]?.path ?? ""}: ${text}`,
       ),
   ];
-  if (differences.length > mostLines) {
+  if (groups.length > mostLines) {
     lines.push(
-      `- ${String(differences.length - mostLines)} more are in report.json.`,
+      `- ${String(groups.length - mostLines)} more kinds are in report.json.`,
     );
   }
   return `${lines.join("\n").trimEnd()}\n`;

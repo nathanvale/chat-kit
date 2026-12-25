@@ -135,3 +135,16 @@ test("a missing file on either side is a difference, never skipped", async () =>
     ]);
   }
 });
+
+test("two changes apart are told apart", async () => {
+  const lines = ["<a>", "<b>", "<c>", "<d>", "<e>", "<f>"];
+  const seen = ["<a>", "<x>", "<c>", "<d>", "<e>", "<y>", "<f>"];
+  const found = await compare(
+    recording({ code: lines.join("\n") }),
+    recording({ code: seen.join("\n") }),
+  );
+  expect(found).toEqual([
+    { kind: "page code", path, line: 2, source: ["<b>"], seen: ["<x>"] },
+    { kind: "page code", path, line: 6, source: [], seen: ["<y>"] },
+  ]);
+});
