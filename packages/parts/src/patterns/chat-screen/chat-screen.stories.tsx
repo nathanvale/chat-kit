@@ -250,6 +250,31 @@ export const WaitingForAPerson: Story = {
   },
 };
 
+export const BrokenCardInAReply: Story = {
+  args: {
+    connection: () =>
+      quickly({
+        replies: [
+          [
+            { kind: "words", text: "Water the ferns." },
+            { kind: "card", card: { kind: "broken" } },
+            { kind: "words", text: "Then rest." },
+          ],
+        ],
+      }),
+  },
+  play: async () => {
+    await say(shade);
+    await replyShown();
+    await soon(() =>
+      expect(within(thread()).getByText("Then rest.")).toBeVisible(),
+    );
+    await soon(() =>
+      expect(spoken()).toHaveTextContent("Water the ferns. Then rest."),
+    );
+  },
+};
+
 export const LongReply: Story = {
   args: {
     connection: () =>

@@ -48,3 +48,33 @@ describe("a thread drawn on the server", () => {
     expect(page).toContain("\\u003c/script>\\u003cb>shade");
   });
 });
+
+describe("the welcome", () => {
+  const welcomeWith = (ideas: readonly string[]) =>
+    renderToString(
+      <Thread
+        chat={{ ...gardenChat([]), session: null }}
+        busy={false}
+        draft=""
+        words={{
+          name: "Garden",
+          greeting: "Hello",
+          placeholder: "Ask",
+          working: "Looking.",
+          footnote: "Check the label.",
+          waitingFor: (reason) => reason,
+        }}
+        onDraft={() => undefined}
+        onSend={() => undefined}
+        onAsk={() => undefined}
+        ideas={ideas}
+        drawCard={() => undefined}
+      />,
+    );
+
+  test(`it names a list of ideas only when there are some (${rerun})`, () => {
+    expect(welcomeWith(["Ferns"])).toContain('aria-label="Ideas to try"');
+    expect(welcomeWith([])).toContain("<h2>Hello</h2>");
+    expect(welcomeWith([])).not.toContain("<ul");
+  });
+});

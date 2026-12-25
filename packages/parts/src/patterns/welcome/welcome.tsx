@@ -17,13 +17,15 @@ export function Welcome({ greeting, intro, ideas, onAsk, box }: WelcomeProps) {
       {intro}
       <h2>{greeting}</h2>
       <MessageBox {...box} />
-      <QuickReplies
-        replies={ideas}
-        label="Ideas to try"
-        hidden={introShown}
-        busy={box.busy}
-        onSend={onAsk}
-      />
+      {ideas.length === 0 ? null : (
+        <QuickReplies
+          replies={ideas}
+          label="Ideas to try"
+          hidden={introShown}
+          busy={box.busy}
+          onSend={onAsk}
+        />
+      )}
     </div>
   );
 }
