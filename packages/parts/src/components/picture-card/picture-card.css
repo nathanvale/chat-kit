@@ -1,0 +1,95 @@
+.picture-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+  padding: 1em 1.15em 1.1em;
+  border-radius: 0.8em;
+  background: var(--surface);
+}
+
+.picture-frame {
+  position: relative;
+  overflow: clip;
+  align-self: center;
+  border-radius: 0.6em;
+}
+
+.picture-frame img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+.picture-frame[data-state="loading"] img {
+  opacity: 0;
+}
+
+.picture-frame .picture-frame-waiting[aria-busy="true"] {
+  --skeleton-tone: var(--raised);
+  --skeleton-highlight: var(--surface);
+  position: absolute;
+  inset: 0;
+}
+
+.picture-frame .picture-frame-waiting[aria-busy="true"] p {
+  block-size: 100%;
+  max-block-size: none;
+  margin: 0;
+  border-radius: inherit;
+}
+
+.picture-frame-failed {
+  display: grid;
+  align-content: center;
+  gap: 0.2em;
+  min-block-size: 100%;
+  padding: 1em;
+  background: var(--raised);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.picture-frame-failed p {
+  margin: 0;
+}
+
+.picture-frame-failed p + p {
+  color: var(--ink-soft);
+  font-size: 0.9em;
+}
+
+.picture-card-title {
+  margin: 0.6em 0 0;
+  font-size: 1.05em;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.picture-card-detail {
+  margin: 0;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+.picture-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0.5em;
+  margin-block-start: 0.8em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .picture-frame img {
+    transition: opacity 320ms var(--ease);
+  }
+}
+
+@media (forced-colors: active) {
+  .picture-card {
+    border: 1px solid CanvasText;
+  }
+}
