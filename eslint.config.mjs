@@ -71,6 +71,7 @@ export default tseslint.config(
       ".fallow/**",
       ".worktrees/**",
       ".review/**",
+      "apps/*/dist/**",
     ],
   },
   { linterOptions: { noInlineConfig: true } },
@@ -85,6 +86,18 @@ export default tseslint.config(
     addons: [],
     plugin: repository,
   }),
+  {
+    files: ["packages/parts/**/*.{ts,tsx}", "apps/**/*.{ts,tsx}"],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    languageOptions: { parser: tseslint.parser },
+    plugins: { repository },
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-non-null-assertion": "error",
+      "repository/no-comments": "error",
+      "repository/no-in-operator": "error",
+    },
+  },
   {
     files: [
       "scripts/**/*.ts",

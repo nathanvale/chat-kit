@@ -35,6 +35,10 @@
         "@repo/test-support": "workspace:*",
       },
     },
+    "packages/parts": {
+      "name": "@repo/parts",
+      "version": "0.0.0",
+    },
     "packages/repository-checks": {
       "name": "@repo/repository-checks",
       "version": "0.0.0",
@@ -184,6 +188,8 @@
     "@pnpm/deps.graph-sequencer": ["@pnpm/deps.graph-sequencer@1100.0.1", "", {}, "sha512-pOr5+q1fLYKwFN3LAJuGZEnfXDcQ73zqgDHMtGy+K+uIoUqyY+6MeDCWFwfu+4EFuq76I5EPFofoNAI+Bmmq4A=="],
 
     "@repo/check": ["@repo/check@workspace:packages/check"],
+
+    "@repo/parts": ["@repo/parts@workspace:packages/parts"],
 
     "@repo/repository-checks": ["@repo/repository-checks@workspace:packages/repository-checks"],
 
