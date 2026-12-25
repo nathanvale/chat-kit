@@ -241,6 +241,27 @@ Words a screen reader speaks that nobody sees.
 **Text size control**:
 The three buttons in the Title bar that set the Text size.
 
+**Focus**:
+Where typing and keys go now. A Behaviour moves it when something opens, closes or sends, so a person never loses their place.
+
+**Press**:
+Touching or clicking a control. The control looks pressed until the person lets go.
+
+**Held controls**:
+The controls a person is pressing right now, marked so they look pressed at once.
+
+**Escape**:
+The key that closes whatever is open on top, such as the Drawer.
+
+**Narrow**:
+A screen too thin to show the Chats list beside the Thread, so the list becomes a Drawer.
+
+**Place**:
+Where a person was in a Thread, saved so a reopened Chat returns there.
+
+**Stream pace**:
+The rules Stream timing follows: how many letters are due, where words may be cut and what waits its turn.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

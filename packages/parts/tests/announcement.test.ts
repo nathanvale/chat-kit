@@ -1,0 +1,177 @@
+import { describe, expect, jest, test } from "bun:test";
+import { createElement, useLayoutEffect } from "react";
+import { announcementFor, type Chat, useAnnouncement } from "../src";
+import { browserPage } from "./support/browser-page";
+import {
+  asked,
+  gardenChat,
+  picture,
+  problem,
+  reply,
+  type SeedCard,
+  seedCard,
+  words,
+} from "./support/chat-messages";
+
+const rerun = "rerun: bun run --cwd packages/parts test announcement.test.ts";
+const announceAfter = 400;
+const question = asked("asked-1", "Gardens");
+const spokenCard = ({ seed }: SeedCard) => `A card about ${seed}.`;
+const said = (text: string) => reply("reply-1", words("words-1", text));
+
+describe("what is spoken", () => {
+  test(`the person's own question is never read back (${rerun})`, () => {
+    expect(announcementFor([question])).toBe("");
+  });
+
+  test(`words, a card and a problem are spoken plainly, in order (${rerun})`, () => {
+    const messages = [
+      reply(
+        "reply-1",
+        words("one", "Here is *mint*\nfor **shade**."),
+        seedCard("two", "basil"),
+        picture("three"),
+        words("four", "Water it."),
+      ),
+      problem("problem-1", "Error: Error: The garden did not answer."),
+    ];
+    expect(announcementFor(messages, spokenCard)).toBe(
+      "Here is mint for shade. A card about basil. Water it. The garden did not answer.",
+    );
+  });
+
+  test(`a card is silent when the project gives it no words (${rerun})`, () => {
+    const messages = [reply("reply-1", seedCard("card", "basil"))];
+    expect(announcementFor(messages, spokenCard)).toBe("A card about basil.");
+    expect(announcementFor(messages)).toBe("");
+  });
+
+  test(`a long reply is cut at 300 characters (${rerun})`, () => {
+    expect(announcementFor([said("a".repeat(301))])).toBe(
+      `${"a".repeat(300)}…`,
+    );
+  });
+
+  test(`a reply of exactly 300 characters is spoken whole (${rerun})`, () => {
+    expect(announcementFor([said("b".repeat(300))])).toBe("b".repeat(300));
+  });
+
+  test(`an Error: inside a problem's sentence stays (${rerun})`, () => {
+    expect(announcementFor([problem("p", "It said Error: twice.")])).toBe(
+      "It said Error: twice.",
+    );
+  });
+});
+
+type Moment = {
+  readonly chat: Chat<SeedCard>;
+  readonly working: boolean;
+  readonly note?: { readonly turn: number; readonly words: string };
+};
+
+async function announcementsFor(moments: readonly Moment[]): Promise<string[]> {
+  const spoken: string[] = [];
+  function Status({ chat, working, note }: Moment) {
+    const heard = useAnnouncement(chat, working, note ?? null, spokenCard);
+    useLayoutEffect(() => {
+      if (heard.length > 0 && spoken.at(-1) !== heard) spoken.push(heard);
+    });
+    return null;
+  }
+  const page = await browserPage();
+  jest.useFakeTimers();
+  try {
+    for (const moment of moments) {
+      await page.draw(createElement(Status, moment));
+      await page.settle(() => {
+        jest.advanceTimersByTime(announceAfter / 4);
+      });
+    }
+    await page.settle(() => {
+      jest.advanceTimersByTime(announceAfter * 2);
+    });
+  } finally {
+    jest.useRealTimers();
+    await page.close();
+  }
+  return spoken;
+}
+
+describe("chat status", () => {
+  test(`the steps stay quiet and the finished reply is said once (${rerun})`, async () => {
+    const halfway = gardenChat([question, said("I found")], "Raking");
+    const spoken = await announcementsFor([
+      { chat: gardenChat([question]), working: false },
+      { chat: gardenChat([question]), working: true },
+      { chat: gardenChat([question], "Digging"), working: true },
+      ...Array.from({ length: 6 }, () => ({ chat: halfway, working: true })),
+      {
+        chat: gardenChat([question, said("I found four seeds.")]),
+        working: false,
+      },
+    ]);
+    expect(spoken).toEqual(["I found four seeds."]);
+  });
+
+  test(`opening a chat says nothing until something new arrives (${rerun})`, async () => {
+    const opened = [
+      { chat: gardenChat([]), working: false },
+      { chat: gardenChat([question, said("Hello.")]), working: false },
+    ];
+    expect(await announcementsFor(opened)).toEqual([]);
+    expect(
+      await announcementsFor([
+        ...opened,
+        {
+          chat: gardenChat([
+            question,
+            said("Hello."),
+            reply("reply-2", words("words-2", "Dig here.")),
+          ]),
+          working: false,
+        },
+      ]),
+    ).toEqual(["Dig here."]);
+  });
+
+  test(`a failed send is said (${rerun})`, async () => {
+    const spoken = await announcementsFor([
+      { chat: gardenChat([question]), working: false },
+      { chat: gardenChat([question]), working: true },
+      {
+        chat: gardenChat([
+          question,
+          problem("problem-1", "Error: The garden is offline."),
+        ]),
+        working: false,
+      },
+    ]);
+    expect(spoken).toEqual(["The garden is offline."]);
+  });
+
+  test(`a reply that goes on after a wait says only its new content (${rerun})`, async () => {
+    const start = words("one", "Shall I dig?");
+    const paused = gardenChat([question, reply("reply-1", start)]);
+    const spoken = await announcementsFor([
+      { chat: gardenChat([question]), working: false },
+      ...Array.from({ length: 6 }, () => ({ chat: paused, working: false })),
+      {
+        chat: gardenChat([
+          question,
+          reply("reply-1", start, seedCard("two", "mint")),
+        ]),
+        working: false,
+      },
+    ]);
+    expect(spoken).toEqual(["Shall I dig?", "A card about mint."]);
+  });
+
+  test(`a note is said at once when its turn comes (${rerun})`, async () => {
+    const chat = gardenChat([question]);
+    const spoken = await announcementsFor([
+      { chat, working: true, note: { turn: 0, words: "Too early." } },
+      { chat, working: true, note: { turn: 1, words: "Picture added." } },
+    ]);
+    expect(spoken).toEqual(["Picture added."]);
+  });
+});

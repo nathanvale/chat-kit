@@ -10,7 +10,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "test-run tests",
-    "test:browser": "test-run ./tests/browser/picture-intake.browser.ts"
+    "test:browser": "test-run ./tests/browser/picture-intake.browser.ts ./tests/browser/thread-follow.browser.ts"
   },
   "main": "src/index.ts",
   "peerDependencies": {

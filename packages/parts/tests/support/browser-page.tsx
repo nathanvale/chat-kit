@@ -1,7 +1,7 @@
 import { Window } from "happy-dom";
 import type { ReactNode } from "react";
 
-type BrowserPage = {
+export type BrowserPage = {
   readonly window: Window;
   readonly draw: (drawing: ReactNode) => Promise<void>;
   readonly settle: (run: () => unknown) => Promise<void>;
@@ -9,7 +9,15 @@ type BrowserPage = {
   readonly close: () => Promise<void>;
 };
 
-const pageNames = ["window", "document", "IS_REACT_ACT_ENVIRONMENT"] as const;
+const pageNames = [
+  "window",
+  "document",
+  "Element",
+  "HTMLElement",
+  "addEventListener",
+  "removeEventListener",
+  "IS_REACT_ACT_ENVIRONMENT",
+] as const;
 
 export async function browserPage(): Promise<BrowserPage> {
   const before = pageNames.map(
@@ -17,7 +25,15 @@ export async function browserPage(): Promise<BrowserPage> {
       [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const,
   );
   const window = new Window({ url: "http://localhost/" });
-  const given = [window, window.document, true];
+  const given = [
+    window,
+    window.document,
+    window.Element,
+    window.HTMLElement,
+    window.addEventListener.bind(window),
+    window.removeEventListener.bind(window),
+    true,
+  ];
   for (const [index, name] of pageNames.entries()) {
     Object.defineProperty(globalThis, name, {
       configurable: true,
