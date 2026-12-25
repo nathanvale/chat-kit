@@ -61,6 +61,69 @@ function oneContentEach<Card>(
   );
 }
 
+type Heard = {
+  readonly id: string;
+  readonly ids: Set<string>;
+  loaded: boolean;
+  sending: boolean;
+  questionMayBeOld: boolean;
+  waiting: readonly string[];
+};
+
+function savedMessages<Card>({
+  messages,
+  failure,
+}: Chat<Card>): readonly ChatMessage<Card>[] {
+  return messages.filter(
+    (message) =>
+      message.id !== failure?.id &&
+      !(message.kind === "asked" && message.sending === true),
+  );
+}
+
+function idsIn<Card>(
+  messages: readonly ChatMessage<Card>[],
+): readonly string[] {
+  return oneContentEach(messages).map(({ id }) => id);
+}
+
+function heardFrom<Card>(chat: Chat<Card>): Heard {
+  return {
+    id: chat.id,
+    ids: new Set(idsIn(chat.messages)),
+    loaded: savedMessages(chat).length > 0,
+    sending: chat.sending !== null,
+    questionMayBeOld: false,
+    waiting: [],
+  };
+}
+
+function hearHistory<Card>(heard: Heard, chat: Chat<Card>): void {
+  const saved = savedMessages(chat);
+  if (heard.loaded || saved.length === 0) return;
+  const arrived =
+    heard.sending && chat.sending === null && chat.failure === null;
+  const question = saved.findLastIndex(({ kind }) => kind === "asked");
+  for (const id of idsIn(arrived ? saved.slice(0, question + 1) : saved)) {
+    heard.ids.add(id);
+  }
+  heard.loaded = true;
+  heard.questionMayBeOld = arrived;
+}
+
+function hearNew<Card>(heard: Heard, chat: Chat<Card>): void {
+  heard.sending = chat.sending !== null;
+  if (heard.sending) heard.questionMayBeOld = false;
+  const fresh = newMessagesFrom(heard.ids, oneContentEach(chat.messages));
+  if (heard.questionMayBeOld && fresh.some(({ kind }) => kind === "asked")) {
+    heard.questionMayBeOld = false;
+    heard.waiting = [];
+  }
+  const ids = fresh.map(({ id }) => id);
+  for (const id of ids) heard.ids.add(id);
+  heard.waiting = [...heard.waiting, ...ids];
+}
+
 const announceAfter = 400;
 
 export function useAnnouncement<Card>(
@@ -70,30 +133,19 @@ export function useAnnouncement<Card>(
   spokenCard?: SpokenCard<Card>,
 ): string {
   const [words, setWords] = useState("");
-  const seen = useRef<{ id: string; ids: Set<string> } | null>(null);
-  const waiting = useRef<string[]>([]);
+  const seen = useRef<Heard | null>(null);
 
   useEffect(() => {
-    const messages = oneContentEach(chat.messages);
-    const known = seen.current;
-    if (known === null || known.id !== chat.id || known.ids.size === 0) {
-      seen.current = {
-        id: chat.id,
-        ids: new Set(messages.map((message) => message.id)),
-      };
-      waiting.current = [];
-      return;
-    }
-    for (const message of newMessagesFrom(known.ids, messages)) {
-      known.ids.add(message.id);
-      waiting.current.push(message.id);
-    }
-    if (working || waiting.current.length === 0) return;
+    const heard = seen.current?.id === chat.id ? seen.current : heardFrom(chat);
+    seen.current = heard;
+    hearHistory(heard, chat);
+    hearNew(heard, chat);
+    if (working || heard.waiting.length === 0) return;
     const later = setTimeout(() => {
-      const ids = new Set(waiting.current);
-      waiting.current = [];
+      const ids = new Set(heard.waiting);
+      heard.waiting = [];
       const spoken = announcementFor(
-        messages.filter((message) => ids.has(message.id)),
+        oneContentEach(chat.messages).filter(({ id }) => ids.has(id)),
         spokenCard,
       );
       if (spoken.length > 0) setWords(spoken);
