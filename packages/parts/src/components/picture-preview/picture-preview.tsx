@@ -49,12 +49,12 @@ function ShownState({ state, onRemove }: PicturePreviewProps) {
   return (
     <div className="picture-preview">
       {adding ? (
-        <span className="picture-frame">
+        <span className="preview-frame">
           <Spinner size="large" />
         </span>
       ) : null}
       {picture === null ? null : (
-        <img className="picture-frame" {...picture.preview} />
+        <img className="preview-frame" {...picture.preview} />
       )}
       <div className="picture-saying">
         <p>
