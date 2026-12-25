@@ -1,0 +1,67 @@
+:root {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html
+  :is(
+    .pill,
+    .icon-button,
+    .side-row,
+    .side-row-soft,
+    .text-size button,
+    .send,
+    .jump-to-latest
+  ):is(:active, [data-pressed]):not(:disabled) {
+  filter: brightness(0.86);
+}
+
+:where(button, a[href], summary) {
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html
+    :is(
+      .pill,
+      .icon-button,
+      .text-size button,
+      .side-row,
+      .side-row-soft,
+      .jump-to-latest
+    ) {
+    transition:
+      background-color 220ms var(--ease),
+      scale 120ms ease-out;
+  }
+
+  html .send {
+    transition:
+      opacity 220ms var(--ease),
+      scale 120ms ease-out;
+  }
+
+  html
+    :is(.pill, .icon-button, .text-size button, .send, .jump-to-latest):is(
+      :active,
+      [data-pressed]
+    ):not(:disabled, [aria-disabled="true"]) {
+    scale: 0.96;
+  }
+
+  html :is(.side-row, .side-row-soft):is(:active, [data-pressed]) {
+    scale: 0.985;
+  }
+
+  html
+    :is(
+      .pill,
+      .icon-button,
+      .text-size button,
+      .side-row,
+      .side-row-soft,
+      .send,
+      .jump-to-latest
+    ):is(:active, [data-pressed]) {
+    transition-duration: 0s;
+  }
+}
