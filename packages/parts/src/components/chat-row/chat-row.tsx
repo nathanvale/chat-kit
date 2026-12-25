@@ -8,7 +8,7 @@ export function ChatRow({ title, current, onChoose }: ChatRowProps) {
   return (
     <button
       type="button"
-      aria-current={current ? "page" : undefined}
+      aria-current={current ? "true" : undefined}
       className="side-row"
       onClick={onChoose}
     >

@@ -36,9 +36,10 @@ export const Rest: Story = {
 export const Current: Story = {
   args: { current: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button")).toHaveAttribute(
-      "aria-current",
-      "page",
+    const row = canvas.getByRole("button");
+    await expect(row).toHaveAttribute("aria-current", "true");
+    await expect(getComputedStyle(row).backgroundColor).not.toBe(
+      "rgba(0, 0, 0, 0)",
     );
   },
 };

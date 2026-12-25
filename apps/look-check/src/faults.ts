@@ -41,11 +41,39 @@ async function changeSendLabel(page: Page): Promise<void> {
     .evaluate((send) => send.setAttribute("aria-label", "Sent"));
 }
 
+async function changeOpenRowInk(page: Page): Promise<void> {
+  await plantStyle(
+    page,
+    ".side-row[aria-current] { color: rgb(14, 13, 13) !important; }",
+  );
+}
+
+async function changeOpenRowFill(page: Page): Promise<void> {
+  await plantStyle(
+    page,
+    '.side-row[aria-current="true"] { background-color: rgb(0 0 0 / 0.09); }',
+  );
+}
+
+async function underlineOpenRowWithTheFix(page: Page): Promise<void> {
+  await plantStyle(
+    page,
+    '.side-row[aria-current="true"] { text-decoration: underline; }',
+  );
+}
+
 const scene = "short-talk";
+const openRow = "drawer-open";
 
 export const faults = {
   "one pixel move": { scene, plant: moveSendOnePixel },
   "one colour step": { scene, plant: changeBoxOneColourStep },
   "one changed attribute": { scene, plant: changeSendLabel },
+  "another ink in the open row": { scene: openRow, plant: changeOpenRowInk },
+  "another fill in the open row": { scene: openRow, plant: changeOpenRowFill },
+  "an underline that comes with the fix": {
+    scene: openRow,
+    plant: underlineOpenRowWithTheFix,
+  },
   "one missing scene": { scene, plant: "leave the scene out" },
 } as const satisfies Record<string, Fault>;

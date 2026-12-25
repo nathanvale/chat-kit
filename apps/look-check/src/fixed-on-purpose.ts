@@ -1,11 +1,16 @@
 import type { SceneName } from "./scenes";
 
-type FixedOnPurpose = {
+export type FixedOnPurpose = {
   readonly name: string;
   readonly openings: readonly string[];
   readonly attribute: string;
   readonly source: string | null;
   readonly kit: string | null;
+  readonly fill?: {
+    readonly selector: string;
+    readonly light: string;
+    readonly dark: string;
+  };
   readonly reason: string;
   readonly neverIn: readonly SceneName[];
 };
@@ -23,6 +28,23 @@ export const fixedOnPurpose: readonly FixedOnPurpose[] = [
     reason:
       "A person using only a keyboard can now reach the thread and scroll it.",
     neverIn: ["empty", "loading-thread", "loading-list"],
+  },
+  {
+    name: "open chat row",
+    openings: [
+      '          <button aria-current="page" class="side-row" type="button">',
+    ],
+    attribute: "aria-current",
+    source: "page",
+    kit: "true",
+    fill: {
+      selector: ".side-row[aria-current]",
+      light: "rgba(0, 0, 0, 0.08)",
+      dark: "rgba(255, 255, 255, 0.1)",
+    },
+    reason:
+      "The style asks for true, so the open chat now shows its own fill in the list.",
+    neverIn: ["loading-list"],
   },
 ];
 

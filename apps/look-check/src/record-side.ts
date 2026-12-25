@@ -6,6 +6,7 @@ import { type SideBuild, buildSide } from "./build-side";
 import { folderChecksum } from "./checksums";
 import { type Choice, choicePaths } from "./choice";
 import type { Fault } from "./faults";
+import type { FixedOnPurpose } from "./fixed-on-purpose";
 import { type Refusal, recordScenes } from "./record-scenes";
 import type { SourceWords } from "./source-words";
 
@@ -38,6 +39,7 @@ type SideRecording = {
   readonly only?: ReadonlySet<string>;
   readonly words?: SourceWords | undefined;
   readonly fault?: Fault | undefined;
+  readonly fixes?: readonly FixedOnPurpose[];
 };
 
 export async function recordSide({
@@ -47,6 +49,7 @@ export async function recordSide({
   only = new Set(choicePaths(choice)),
   words,
   fault,
+  fixes = [],
 }: SideRecording): Promise<readonly Refusal[]> {
   const work = await realpath(
     await mkdtemp(join(tmpdir(), "chat-kit-look-check.")),
@@ -66,6 +69,7 @@ export async function recordSide({
         only,
         words,
         fault,
+        fixes,
       });
       const { side } = drawn;
       const kept =

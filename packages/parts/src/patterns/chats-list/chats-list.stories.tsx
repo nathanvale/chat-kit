@@ -51,7 +51,11 @@ export const BesideTheThread: Story = {
     const shade = canvas.getByRole("button", {
       name: "What can I plant in a small shady yard?",
     });
-    await expect(shade).toHaveAttribute("aria-current", "page");
+    const filled = [...list.querySelectorAll(".side-row")].filter(
+      (row) => getComputedStyle(row).backgroundColor !== "rgba(0, 0, 0, 0)",
+    );
+    await expect(filled).toEqual([shade]);
+    await expect(shade).toHaveAttribute("aria-current", "true");
     const [newChatButton] = canvas.getAllByRole("button", { name: "New chat" });
     newChatButton?.focus();
     await userEvent.keyboard("{Enter}");

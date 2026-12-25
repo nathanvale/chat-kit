@@ -93,6 +93,7 @@ export async function compareSide({
   await refuseUnknownScenes(baseline);
   const words =
     drawn.side === "kit" ? await sourceWordsFrom(baseline) : undefined;
+  const fixes = drawn.side === "kit" ? fixedOnPurpose : [];
   const draw = async (folder: string, only: ReadonlySet<string>) => {
     const seen = join(folder, "seen");
     const refusals = await recordSide({
@@ -102,6 +103,7 @@ export async function compareSide({
       out: seen,
       words,
       fault,
+      fixes,
     });
     const pictures = join(folder, "differences");
     return differencesOf([...only], refusals, {
@@ -109,7 +111,7 @@ export async function compareSide({
       seen,
       pictures,
       leftBehind: drawn.side === "kit" ? leftBehindOnPurpose : [],
-      fixes: drawn.side === "kit" ? fixedOnPurpose : [],
+      fixes,
     });
   };
   const paths = choicePaths(choice);

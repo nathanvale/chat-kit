@@ -66,8 +66,8 @@ function markdown({ side, paths, differences, drawnAgain }: Report): string {
     "Fixed on purpose after the move, when the kit side is compared:",
     "",
     ...fixedOnPurpose.map(
-      ({ name, attribute, source, kit, reason }) =>
-        `- ${name}, ${attribute}: source ${short(source)}, kit ${short(kit)}. ${reason}`,
+      ({ name, attribute, source, kit, fill, reason }) =>
+        `- ${name}, ${attribute}: source ${short(source)}, kit ${short(kit)}. ${reason}${fill === undefined ? "" : ` Only the fill of ${fill.selector} may change, to ${fill.light} in light and ${fill.dark} in dark; every picture is compared with ${attribute} put back.`}`,
     ),
     "",
     ...drawnAgain.map(
