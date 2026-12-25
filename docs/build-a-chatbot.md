@@ -86,10 +86,22 @@ For a real chatbot, write these four functions (the type is `ChatConnection`):
     drawCard={drawCard}
     spokenCard={spokenCard}
     storageKey="potting-shed.text-size"
+    pictures
   />,
 ```
 
 - `spokenCard` gives a screen reader the words for a card.
+- `pictures` is the picture switch. Remove that line to turn pictures off.
+
+## Pictures
+
+A picture can be sent with or without words. In a real connection, `sendMessage` finds it in `message.picture`:
+
+- `file` is a JPEG, already made smaller. Upload this.
+- `alt` is what a screen reader speaks. It always says "Picture you added", so save better words if you have them.
+- `width` and `height` are its size in pixels. Save them, so nothing jumps while it loads.
+
+Not tried yet on a real iPhone: the camera, the photo library and pasting.
 
 ## See every Part
 

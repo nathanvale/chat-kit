@@ -27,7 +27,6 @@ export function drawCard(card: ExampleCard, turn: CardTurn) {
           picture={card.picture}
           title={card.title}
           detail={card.detail}
-          actions={[]}
         />
       );
     case "replies":

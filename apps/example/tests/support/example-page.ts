@@ -1,7 +1,7 @@
 import { afterAll, beforeAll } from "bun:test";
 import { fileURLToPath } from "node:url";
 import axe from "axe-core";
-import { type Browser, chromium, type Page } from "playwright";
+import { type Browser, chromium, type Locator, type Page } from "playwright";
 
 const longestWait = 15_000;
 const built = fileURLToPath(new URL("../../dist/", import.meta.url));
@@ -77,6 +77,33 @@ export async function replyShown(page: Page): Promise<void> {
       ".messages[aria-busy='false']:not(:has([data-revealing])):has(.working[data-quiet='true'])",
     )
     .waitFor();
+}
+
+export async function drawnPicture(
+  page: Page,
+  size: { readonly width: number; readonly height: number },
+): Promise<Buffer> {
+  const url = await page.evaluate(({ width, height }) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (context === null) throw new Error("This browser cannot draw.");
+    context.fillStyle = "seagreen";
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = "gold";
+    context.fillRect(width / 4, height / 4, width / 2, height / 2);
+    return canvas.toDataURL("image/png");
+  }, size);
+  return Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
+}
+
+export function pictureSize(picture: Locator): Promise<readonly number[]> {
+  return picture.evaluate(async (image) => {
+    if (!(image instanceof HTMLImageElement)) return [];
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  });
 }
 
 export async function accessFaults(page: Page): Promise<readonly string[]> {

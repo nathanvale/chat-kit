@@ -17,5 +17,6 @@ createRoot(place).render(
     drawCard={drawCard}
     spokenCard={spokenCard}
     storageKey="potting-shed.text-size"
+    pictures
   />,
 );
