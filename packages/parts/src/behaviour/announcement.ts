@@ -24,7 +24,7 @@ function spokenContent<Card>(
 ): string {
   if (content.kind === "words") return spokenText(content.text);
   if (content.kind === "card") return spokenCard?.(content.card) ?? "";
-  return "";
+  return spokenText(content.picture.alt);
 }
 
 function spokenMessage<Card>(
