@@ -1,12 +1,19 @@
-export type {
-  CardAnswer,
-  CardChoice,
-  CardTurn,
-  Chat,
-  ChatMessage,
-  ChatWords,
-  MessageContent,
-  Picture,
+export {
+  type CardAnswer,
+  type CardChoice,
+  type CardTurn,
+  type Chat,
+  chatFrom,
+  type ChatMessage,
+  type ChatWords,
+  type MessageContent,
+  newChat,
+  newMessagesFrom,
+  type Picture,
+  readerFailure,
+  readerMessageCount,
+  threadMessages,
+  withMessages,
 } from "./behaviour/chat";
 export type {
   ChatConnection,

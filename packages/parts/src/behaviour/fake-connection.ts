@@ -1,4 +1,10 @@
-import type { CardAnswer, ChatMessage, MessageContent, Picture } from "./chat";
+import {
+  askedMessage,
+  type ChatMessage,
+  chatTitle,
+  type MessageContent,
+  type Picture,
+} from "./chat";
 import type {
   ChatConnection,
   ChatSnapshot,
@@ -64,8 +70,6 @@ type ReplyMoment<Card> =
   | Extract<ReplyStep<Card>, { readonly kind: "step" | "wait" | "problem" }>;
 
 const defaultPace = 40;
-const titleLength = 60;
-const unnamedTitle = "New chat";
 const offlineText = "You are offline.";
 const failedText = "The message was not sent.";
 const blockedText = "This chat is waiting for someone.";
@@ -175,27 +179,6 @@ async function pictureFrom({
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return { src: `data:${file.type};base64,${btoa(binary)}`, ...shown };
-}
-
-function askedMessage(
-  id: string,
-  text: string,
-  picture: Picture | undefined,
-  answer: CardAnswer | undefined,
-): Extract<ChatMessage<never>, { readonly kind: "asked" }> {
-  const content: MessageContent<never>[] = [];
-  if (text.length > 0) {
-    content.push({ kind: "words", id: `${id}-words`, text });
-  }
-  if (picture !== undefined) {
-    content.push({ kind: "picture", id: `${id}-picture`, picture });
-  }
-  return {
-    kind: "asked",
-    id,
-    content,
-    ...(answer === undefined ? {} : { answer }),
-  };
 }
 
 function openChat<Card>(
@@ -395,7 +378,7 @@ export function fakeConnection<Card>(
         new Set(chats.map((chat) => chat.session)),
       );
       const started = openChat<Card>(
-        { session, title: unnamedTitle, messages: [] },
+        { session, title: chatTitle(""), messages: [] },
         "starting",
       );
       chats = [started, ...chats];
@@ -415,15 +398,21 @@ export function fakeConnection<Card>(
           : await pictureFrom(message.picture);
       const reply = pickReply(message);
       const { messages } = chat.snapshot;
-      if (!messages.some(({ kind }) => kind === "asked")) {
-        chat.title = message.text.slice(0, titleLength) || chat.title;
+      const firstQuestion = !messages.some(({ kind }) => kind === "asked");
+      if (firstQuestion && message.text.length > 0) {
+        chat.title = chatTitle(message.text);
       }
       chat.unplayed.push(reply);
       show(chat, {
         state: "working",
         messages: [
           ...messages,
-          askedMessage(messageId(chat), message.text, picture, message.answer),
+          askedMessage({
+            id: messageId(chat),
+            text: message.text,
+            ...(picture === undefined ? {} : { picture }),
+            ...(message.answer === undefined ? {} : { answer: message.answer }),
+          }),
         ],
       });
       play(chat);
