@@ -2,7 +2,7 @@
 # Platform: a test-run of another package reads any new entry in the system temp folder as its own leftover, unless it is a test-run-<live process id>- folder. Vitest's browsers would write there, so they get such a folder.
 set -eu
 folder=$(mktemp -d "${TMPDIR:-/tmp}/test-run-$$-XXXXXX")
-trap 'rm -rf "$folder"' EXIT
+trap 'rm -rf "$folder" || :' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 TMPDIR=$folder TMP=$folder TEMP=$folder "$@"
