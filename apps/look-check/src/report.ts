@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { Choice } from "./choice";
 import type { Difference } from "./differences";
-import type { DrawnAgain } from "./draw-again";
+import type { DrawAgainReport } from "./draw-again";
 
 type Report = {
   readonly side: string;
@@ -9,7 +9,7 @@ type Report = {
   readonly choice: Choice;
   readonly paths: readonly string[];
   readonly differences: readonly Difference[];
-  readonly drawnAgain: readonly DrawnAgain[];
+  readonly drawnAgain: readonly DrawAgainReport[];
 };
 
 const mostLines = 60;

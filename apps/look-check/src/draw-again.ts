@@ -3,7 +3,7 @@ import type { Difference } from "./differences";
 const fewPixels = 16;
 const mostTries = 3;
 
-export type DrawnAgain = {
+export type DrawAgainReport = {
   readonly path: string;
   readonly pixels: number;
   readonly tries: number;
@@ -14,7 +14,7 @@ type Found = ReadonlyMap<string, readonly Difference[]>;
 
 type Settled = {
   readonly found: Found;
-  readonly drawnAgain: readonly DrawnAgain[];
+  readonly drawnAgain: readonly DrawAgainReport[];
 };
 
 function pixelsWorthAnotherLook(

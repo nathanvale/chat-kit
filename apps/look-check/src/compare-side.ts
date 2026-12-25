@@ -2,7 +2,7 @@ import { join } from "node:path";
 import type { SideBuild } from "./build-side";
 import { type Choice, choicePaths, choiceFrom } from "./choice";
 import { type Difference, differencesIn } from "./differences";
-import { type DrawnAgain, drawAgain } from "./draw-again";
+import { type DrawAgainReport, drawAgain } from "./draw-again";
 import type { Fault } from "./faults";
 import { sourceFolder } from "./folders";
 import { recordSide } from "./record-side";
@@ -86,7 +86,7 @@ export async function compareSide({
 }: Comparison): Promise<{
   readonly paths: readonly string[];
   readonly differences: readonly Difference[];
-  readonly drawnAgain: readonly DrawnAgain[];
+  readonly drawnAgain: readonly DrawAgainReport[];
 }> {
   await refuseUnknownScenes(baseline);
   const words =
