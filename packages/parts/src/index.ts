@@ -40,3 +40,5 @@ export type {
   PictureRefusal,
 } from "./behaviour/picture-store";
 export { type ChatState, useChat } from "./behaviour/use-chat";
+export type { Idea } from "./components/idea-card/idea-card";
+export { IdeaCards } from "./components/idea-cards/idea-cards";
