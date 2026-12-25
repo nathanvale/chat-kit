@@ -58,6 +58,13 @@ const lastOf = (sent: readonly OutgoingMessage[]) => sent.at(-1);
 const answerIn = (message: OutgoingMessage | undefined) =>
   message?.answer?.choice;
 
+async function sendsOnlyTheWords(sent: readonly OutgoingMessage[]) {
+  await expect(messageBox()).toHaveValue(herbIdea.send);
+  await pressEnter();
+  await replyShown();
+  await expect(lastOf(sent)).toEqual({ text: herbIdea.send });
+}
+
 export const SentAgain: Story = {
   play: async ({ mount }) => {
     const { sent } = await answerThatFails(mount);
@@ -118,10 +125,7 @@ export const ChangedWords: Story = {
     const { sent } = await answerThatFails(mount);
     await userEvent.type(messageBox(), "!");
     await userEvent.type(messageBox(), "{Backspace}");
-    await expect(messageBox()).toHaveValue(herbIdea.send);
-    await pressEnter();
-    await replyShown();
-    await expect(lastOf(sent)).toEqual({ text: herbIdea.send });
+    await sendsOnlyTheWords(sent);
   },
 };
 
@@ -147,9 +151,6 @@ export const AnotherChatOpened: Story = {
   play: async ({ mount }) => {
     const { sent } = await answerThatFails(mount);
     await openSavedChat("What can I plant in a small shady yard?");
-    await expect(messageBox()).toHaveValue(herbIdea.send);
-    await pressEnter();
-    await replyShown();
-    await expect(lastOf(sent)).toEqual({ text: herbIdea.send });
+    await sendsOnlyTheWords(sent);
   },
 };
