@@ -199,6 +199,18 @@ The one value a tool reads from a file it opens by name, such as a Stories file 
 **Vitest**:
 The test runner that opens every Story in a real browser and fails when one breaks.
 
+**Clipboard**:
+What the person last copied, words or a Picture, ready to paste into the Message box.
+
+**Shrink**:
+To redraw a Picture smaller as a new file before it is sent, which also drops where it was taken.
+
+**Browser test**:
+A test that runs Parts in a real browser, because drawing, pasting and opening pictures need one.
+
+**Use**:
+How the name of a React hook starts, as in `usePictureIntake`: a Part calls it to take on a Behaviour.
+
 ## Words that need a qualifier
 
 <!-- BEGIN:agent-repo-template-glossary -->

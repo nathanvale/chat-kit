@@ -24,3 +24,11 @@ export {
   type ReplyStep,
   type ScriptedReply,
 } from "./behaviour/fake-connection";
+export {
+  type PictureIntake,
+  usePictureIntake,
+} from "./behaviour/picture-intake";
+export type {
+  PictureIntakeState,
+  PictureRefusal,
+} from "./behaviour/picture-store";
