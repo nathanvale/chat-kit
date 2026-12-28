@@ -326,6 +326,28 @@ describe("pasting", () => {
     });
   });
 
+  test("a paste into the box adds its picture, and a paste without one is left alone", async () => {
+    const { store, paste, take, shown } = setUp();
+    const added = Promise.withResolvers<void>();
+    store.subscribe(() => {
+      if (store.read().kind === "ready") added.resolve();
+    });
+    let prevented = 0;
+    const pasting = (...files: readonly File[]) => ({
+      clipboardData: { files, getData: () => "" },
+      preventDefault: () => {
+        prevented += 1;
+      },
+    });
+    paste(pasting(new File(["soil"], "note", { type: "text/plain" })));
+    expect(shown()).toEqual({ kind: "none" });
+    expect(prevented).toBe(0);
+    paste(pasting(new File(["petal"], "rose", { type: "image/png" })));
+    await added.promise;
+    expect(prevented).toBe(1);
+    expect(take()).toEqual({ kind: "taken", picture: ready("rose") });
+  });
+
   test("an empty clipboard does not stop a picture being added", async () => {
     const held = heldShrinks();
     const { store, add, pasteFromClipboard, shown } = setUp(
