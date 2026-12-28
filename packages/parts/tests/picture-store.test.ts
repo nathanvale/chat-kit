@@ -238,10 +238,7 @@ describe("sending", () => {
     take();
     await add(png("fern"));
     const returned = putBack();
-    expect(returned).toMatchObject({
-      kind: "not-put-back",
-      file: fileNamed("rose"),
-    });
+    expect(returned.kind).toBe("not-put-back");
     expect(returned.kind === "not-put-back" ? returned.file.name : "").toBe(
       "rose",
     );
@@ -265,10 +262,7 @@ describe("sending", () => {
     const opening = add(png("fern"));
     await held.begins("fern");
     const returned = putBack();
-    expect(returned).toMatchObject({
-      kind: "not-put-back",
-      file: fileNamed("rose"),
-    });
+    expect(returned.kind).toBe("not-put-back");
     expect(returned.kind === "not-put-back" ? returned.file.name : "").toBe(
       "rose",
     );
