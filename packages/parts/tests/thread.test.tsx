@@ -292,4 +292,92 @@ describe("a saved chat with replies and no question", () => {
       rerun,
     ).toBe(true);
   });
+
+  test(`A6: a brand new chat keeps a scrolled-up place when its first question is confirmed alone (${rerun})`, async () => {
+    const longQuestion =
+      "We have a narrow north-facing border beside the potting shed. ".repeat(
+        10,
+      );
+    const waiting = sendingAsked("msg-1", longQuestion);
+    await page.draw(renderThread(null, []));
+    await page.draw(
+      renderThread("chat-1", [waiting], {
+        startedAs: "new-chat-0",
+        state: "working",
+      }),
+    );
+    const box = threadBox();
+    await page.settle(() => {
+      box.scrollTop = 1400;
+      box.dispatchEvent(new page.window.Event("scroll"));
+    });
+    await page.settle(() => {
+      box.scrollTop = 333;
+      box.dispatchEvent(new page.window.Event("scroll"));
+    });
+    expect(box.scrollTop, rerun).toBe(333);
+    expect(box.dataset.following, rerun).toBe("false");
+
+    await page.draw(
+      renderThread("chat-1", [asked("q-1", longQuestion)], {
+        startedAs: "new-chat-0",
+        state: "working",
+      }),
+    );
+    expect(threadBox().scrollTop, rerun).toBe(333);
+    expect(threadBox().dataset.following, rerun).toBe("false");
+    expect(
+      document.querySelector(
+        'button[aria-label="Jump to the latest message"]',
+      ) !== null,
+      rerun,
+    ).toBe(true);
+  });
+
+  test(`A6: a brand new chat keeps a scrolled-up place when its first question is confirmed with a reply (${rerun})`, async () => {
+    const longQuestion =
+      "We have a narrow north-facing border beside the potting shed. ".repeat(
+        10,
+      );
+    const waiting = sendingAsked("msg-1", longQuestion);
+    await page.draw(renderThread(null, []));
+    await page.draw(
+      renderThread("chat-1", [waiting], {
+        startedAs: "new-chat-0",
+        state: "working",
+      }),
+    );
+    const box = threadBox();
+    await page.settle(() => {
+      box.scrollTop = 1400;
+      box.dispatchEvent(new page.window.Event("scroll"));
+    });
+    await page.settle(() => {
+      box.scrollTop = 333;
+      box.dispatchEvent(new page.window.Event("scroll"));
+    });
+    expect(box.scrollTop, rerun).toBe(333);
+    expect(box.dataset.following, rerun).toBe("false");
+
+    await page.draw(
+      renderThread(
+        "chat-1",
+        [
+          asked("q-1", longQuestion),
+          reply("r-1", words("r-1-words", "Try ferns and hostas there.")),
+        ],
+        {
+          startedAs: "new-chat-0",
+          state: "working",
+        },
+      ),
+    );
+    expect(threadBox().scrollTop, rerun).toBe(333);
+    expect(threadBox().dataset.following, rerun).toBe("false");
+    expect(
+      document.querySelector('button[aria-label="Jump to the new reply"]') !==
+        null,
+      rerun,
+    ).toBe(true);
+  });
 });

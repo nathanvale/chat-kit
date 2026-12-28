@@ -130,7 +130,7 @@ export function Thread<Card>(props: ThreadProps<Card>) {
     chat.session !== null && chat.startedAs === undefined && hasHistory;
   const follow = useThreadFollow(
     `${String(count)}:${String(working)}:${chat.step ?? ""}`,
-    `${chat.id}:${String(readerMessageCount(chat.messages))}:${String(hasHistory)}`,
+    `${chat.id}:${String(readerMessageCount(chat.messages))}:${String(savedHistory)}`,
     place,
     props.pictures !== undefined,
   );

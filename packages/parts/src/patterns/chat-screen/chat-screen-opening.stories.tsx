@@ -5,8 +5,11 @@ import type { ChatConnection } from "../../behaviour/connection";
 import { type GardenCard, replied, shadeReply } from "./story-chats";
 import {
   GardenScreen,
+  messageBox,
   motionDone,
+  pressEnter,
   quickly,
+  replyShown,
   say,
   soon,
   thread,
@@ -151,5 +154,56 @@ export const SentBeforeReplyOnlyHistory: Story = {
     await expectWelcomeHistoryAtEnd();
     await expectKeptPlaceRestoredOnReturn();
     messageArrives();
+  },
+};
+
+const longFirstQuestion = Array.from(
+  { length: 28 },
+  (_, line) =>
+    `Bed ${String(line + 1)}: damp soil beside the potting shed with morning shade and clay underneath.`,
+).join("\n");
+
+function heldFirstSendConnection() {
+  const base = quickly();
+  const sending = Promise.withResolvers<void>();
+  const connection: ChatConnection<GardenCard> = {
+    ...base,
+    sendMessage: async (session, message) => {
+      await sending.promise;
+      await base.sendMessage(session, message);
+    },
+  };
+  return {
+    connection,
+    confirmSend: () => sending.resolve(),
+  };
+}
+
+export const BrandNewChatKeepsScrolledUpPlace: Story = {
+  play: async ({ mount }) => {
+    const { connection, confirmSend } = heldFirstSendConnection();
+    await mount(<GardenScreen connection={() => connection} />);
+    await fireEvent.change(messageBox(), {
+      target: { value: longFirstQuestion },
+    });
+    await pressEnter();
+    await soon(() =>
+      expect(within(thread()).getByText(/Bed 28:/)).toBeVisible(),
+    );
+    await motionDone();
+    await expect(thread().scrollHeight).toBeGreaterThan(
+      thread().clientHeight + 200,
+    );
+
+    await scrollUpTo(300);
+    const kept = thread().scrollTop;
+
+    confirmSend();
+    await replyShown();
+    await scrollReported();
+    await motionDone();
+
+    await expect(thread().scrollTop).toBe(kept);
+    await expect(screen.getByRole("button", { name: /^Jump/ })).toBeVisible();
   },
 };
