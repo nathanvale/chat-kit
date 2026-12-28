@@ -63,6 +63,7 @@ function startReveal(still = false) {
   function Reveal(props: {
     readonly messages: Messages;
     readonly place?: string;
+    readonly savedHistory?: boolean;
   }) {
     const reveal = useStreamTiming(
       props.messages,
@@ -70,6 +71,7 @@ function startReveal(still = false) {
       false,
       () => [],
       clock,
+      props.savedHistory ?? false,
     );
     const ids = props.messages.flatMap((message) =>
       message.kind === "problem"
@@ -235,5 +237,41 @@ describe("reveal in a chat", () => {
     await page.draw(createElement(Reveal, { messages }));
     expect(last()?.arrived).toEqual([]);
     expect(last()?.visible).toEqual(["asked-1-words", "first", "card"]);
+  });
+
+  test(`saved history without a question arrives whole, and a later reply still paces (${rerun})`, async () => {
+    const { Reveal, tick, last } = startReveal();
+    const later = reply("reply-2", words("words-2", replyText));
+    await page.draw(
+      createElement(Reveal, {
+        messages: [],
+        place: "welcome",
+        savedHistory: false,
+      }),
+    );
+    await page.draw(
+      createElement(Reveal, {
+        messages: [answer],
+        place: "welcome",
+        savedHistory: true,
+      }),
+    );
+    expect(last()).toEqual({
+      visible: ["words-1"],
+      cut: null,
+      paced: [],
+      arrived: [],
+    });
+
+    await page.draw(
+      createElement(Reveal, {
+        messages: [answer, later],
+        place: "welcome",
+        savedHistory: true,
+      }),
+    );
+    for (let step = 0; step < 20; step += 1) await page.settle(tick);
+    expect(last()?.cut ?? 0).toBeGreaterThan(0);
+    expect(last()?.cut ?? 0).toBeLessThan(replyText.length);
   });
 });

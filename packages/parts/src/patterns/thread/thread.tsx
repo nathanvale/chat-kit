@@ -51,19 +51,41 @@ function shownCount<Card>(messages: readonly ChatMessage<Card>[]): number {
   );
 }
 
+function isSavedHistory<Card>(
+  chat: Chat<Card>,
+  message: ChatMessage<Card>,
+): boolean {
+  return (
+    message.id !== chat.failure?.id &&
+    !(message.kind === "asked" && message.sending === true)
+  );
+}
+
 export function Thread<Card>(props: ThreadProps<Card>) {
   const { chat, words, phrasesOf = noPhrases } = props;
   const count = shownCount(chat.messages);
   const { waitingFor = sameWords } = words;
   const working = props.busy || chat.state === "working";
   const place = chat.session ?? chat.id;
+  const hasHistory = chat.messages.some((message) =>
+    isSavedHistory(chat, message),
+  );
+  const savedHistory =
+    chat.session !== null && chat.startedAs === undefined && hasHistory;
   const follow = useThreadFollow(
     `${String(count)}:${String(working)}:${chat.step ?? ""}`,
-    `${chat.id}:${String(readerMessageCount(chat.messages))}`,
+    `${chat.id}:${String(readerMessageCount(chat.messages))}:${String(hasHistory)}`,
     place,
     props.pictures !== undefined,
   );
-  const reveal = useStreamTiming(chat.messages, place, !working, phrasesOf);
+  const reveal = useStreamTiming(
+    chat.messages,
+    place,
+    !working,
+    phrasesOf,
+    undefined,
+    savedHistory,
+  );
   const box = {
     draft: props.draft,
     placeholder: words.placeholder,

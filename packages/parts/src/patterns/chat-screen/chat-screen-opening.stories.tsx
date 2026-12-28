@@ -1,0 +1,148 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fireEvent, screen, userEvent, within } from "storybook/test";
+import type { ChatMessage } from "../../behaviour/chat";
+import type { ChatConnection } from "../../behaviour/connection";
+import { type GardenCard, replied, shadeReply } from "./story-chats";
+import {
+  GardenScreen,
+  motionDone,
+  quickly,
+  say,
+  soon,
+  thread,
+  wholeScreen,
+} from "./story-screen";
+
+const welcomeOnlyTalk: readonly ChatMessage<GardenCard>[] = Array.from(
+  { length: 12 },
+  (_, turn) =>
+    replied(
+      `welcome-${String(turn + 1)}`,
+      `Note ${String(turn + 1)}: ${shadeReply}`,
+    ),
+);
+
+const welcomeChat = {
+  session: "welcome",
+  title: "Garden notes",
+  messages: welcomeOnlyTalk,
+};
+
+function welcomeConnection() {
+  return quickly({
+    chats: [
+      welcomeChat,
+      {
+        session: "other",
+        title: "Shade",
+        messages: [replied("other-1", "Ferns like shade.")],
+      },
+    ],
+  });
+}
+
+function heldWelcomeConnection() {
+  const base = welcomeConnection();
+  const history = Promise.withResolvers<void>();
+  const sending = Promise.withResolvers<void>();
+  const connection: ChatConnection<GardenCard> = {
+    ...base,
+    sendMessage: async (session, message) => {
+      await sending.promise;
+      await base.sendMessage(session, message);
+    },
+    followChat: async function* (session, signal) {
+      if (session === "welcome") await history.promise;
+      yield* base.followChat(session, signal);
+    },
+  };
+  return {
+    connection,
+    historyArrives: () => history.resolve(),
+    messageArrives: () => sending.resolve(),
+  };
+}
+
+const fromEnd = () => {
+  const { scrollHeight, scrollTop, clientHeight } = thread();
+  return scrollHeight - scrollTop - clientHeight;
+};
+
+async function scrollUpTo(top: number) {
+  await fireEvent.wheel(thread());
+  thread().scrollTop = top;
+  await screen.findByRole("button", { name: /^Jump/ });
+  await motionDone();
+}
+
+const meta = {
+  ...wholeScreen,
+  title: "Patterns/Chat screen/Opening",
+  args: { connection: welcomeConnection },
+} satisfies Meta<typeof GardenScreen>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+async function expectWelcomeHistoryAtEnd() {
+  await soon(() =>
+    expect(within(thread()).getByText(/^Note 12:/)).toBeVisible(),
+  );
+  await expect(thread().querySelector("[data-revealing]")).toBeNull();
+  await expect(thread().querySelector("[data-paced]")).toBeNull();
+  await expect(fromEnd()).toBeLessThanOrEqual(1);
+}
+
+export const ReplyOnlySavedChat: Story = {
+  args: { open: "welcome" },
+  play: async () => {
+    await expectWelcomeHistoryAtEnd();
+    await expect(thread().scrollHeight).toBeGreaterThan(
+      thread().clientHeight + 200,
+    );
+    await expect(screen.queryByRole("button", { name: /^Jump/ })).toBeNull();
+
+    await scrollUpTo(300);
+    await expect(
+      screen.getByRole("button", { name: "Jump to the latest message" }),
+    ).toBeVisible();
+    const kept = thread().scrollTop;
+
+    const chats = screen.queryByRole("button", { name: "Chats" });
+    if (chats !== null) await userEvent.click(chats);
+    await userEvent.click(await screen.findByRole("button", { name: "Shade" }));
+    await soon(() =>
+      expect(within(thread()).getByText("Ferns like shade.")).toBeVisible(),
+    );
+
+    const chatsAgain = screen.queryByRole("button", { name: "Chats" });
+    if (chatsAgain !== null) await userEvent.click(chatsAgain);
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Garden notes" }),
+    );
+    await soon(() => expect(thread().scrollTop).toBe(kept));
+    await expect(
+      screen.getByRole("button", { name: "Jump to the latest message" }),
+    ).toBeVisible();
+  },
+};
+
+export const SentBeforeReplyOnlyHistory: Story = {
+  play: async ({ mount }) => {
+    const { connection, historyArrives, messageArrives } =
+      heldWelcomeConnection();
+    await mount(<GardenScreen connection={() => connection} open="welcome" />);
+    await say("Will mint grow here?");
+    await soon(() =>
+      expect(within(thread()).getByText("Will mint grow here?")).toBeVisible(),
+    );
+    historyArrives();
+    await expectWelcomeHistoryAtEnd();
+    await scrollUpTo(300);
+    await expect(
+      screen.getByRole("button", { name: "Jump to the latest message" }),
+    ).toBeVisible();
+    messageArrives();
+  },
+};
