@@ -206,4 +206,71 @@ describe("chat status", () => {
     ]);
     expect(spoken).toEqual(["Picture added."]);
   });
+
+  test(`two notes in a row with the same words both change the status line, and an already spoken reply is not repeated (${rerun})`, async () => {
+    const notice = "This message didn't send. Press Send to try again.";
+    const chat = gardenChat([question]);
+    const replied = gardenChat([question, said("Ferns like shade.")]);
+    const page = await browserPage();
+    jest.useFakeTimers();
+    const mutations: string[] = [];
+    try {
+      function StatusLine({ chat: current, working, note }: Moment) {
+        const heard = useAnnouncement(
+          current,
+          working,
+          note ?? null,
+          spokenCard,
+        );
+        return createElement("p", { role: "status" }, heard);
+      }
+
+      await page.draw(createElement(StatusLine, { chat, working: false }));
+      const status = page.window.document.querySelector('p[role="status"]');
+      if (!(status instanceof page.window.HTMLElement)) {
+        throw new Error(`No status line drawn. ${rerun}`);
+      }
+      const observer = new page.window.MutationObserver(() => {
+        mutations.push(status.textContent ?? "");
+      });
+      observer.observe(status, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+
+      const show = async (moment: Moment) => {
+        await page.draw(createElement(StatusLine, moment));
+        await page.settle(() => {
+          jest.advanceTimersByTime(announceAfter * 2);
+        });
+      };
+
+      await show({ chat: replied, working: false });
+      await show({ chat: replied, working: false });
+      await show({
+        chat: replied,
+        working: false,
+        note: { turn: 1, words: notice },
+      });
+      await show({
+        chat: replied,
+        working: false,
+        note: { turn: 2, words: notice },
+      });
+      await show({
+        chat: replied,
+        working: false,
+        note: { turn: 2, words: notice },
+      });
+
+      observer.disconnect();
+      const spoken = mutations.filter((text) => text.length > 0);
+      expect(spoken, rerun).toEqual(["Ferns like shade.", notice, notice]);
+      expect(status.textContent, rerun).toBe(notice);
+    } finally {
+      jest.useRealTimers();
+      await page.close();
+    }
+  });
 });

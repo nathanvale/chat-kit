@@ -145,6 +145,34 @@ export function useAnnouncement<Card>(
 ): string {
   const [words, setWords] = useState("");
   const seen = useRef<Heard | null>(null);
+  const lastSpoken = useRef("");
+  const repeatTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function speak(next: string): void {
+    if (repeatTimer.current !== null) {
+      clearTimeout(repeatTimer.current);
+      repeatTimer.current = null;
+    }
+    if (next.length > 0 && lastSpoken.current === next) {
+      lastSpoken.current = "";
+      setWords("");
+      repeatTimer.current = setTimeout(() => {
+        repeatTimer.current = null;
+        lastSpoken.current = next;
+        setWords(next);
+      }, 0);
+      return;
+    }
+    lastSpoken.current = next;
+    setWords(next);
+  }
+
+  useEffect(
+    () => () => {
+      if (repeatTimer.current !== null) clearTimeout(repeatTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const heard = seen.current?.id === chat.id ? seen.current : heardFrom(chat);
@@ -159,7 +187,7 @@ export function useAnnouncement<Card>(
         oneContentEach(chat.messages).filter(({ id }) => ids.has(id)),
         spokenCard,
       );
-      if (spoken.length > 0) setWords(spoken);
+      if (spoken.length > 0) speak(spoken);
     }, announceAfter);
     return () => {
       clearTimeout(later);
@@ -169,7 +197,7 @@ export function useAnnouncement<Card>(
   const turn = note?.turn ?? 0;
   const noted = note?.words ?? "";
   useEffect(() => {
-    if (turn > 0) setWords(noted);
+    if (turn > 0) speak(noted);
   }, [turn, noted]);
 
   return words;

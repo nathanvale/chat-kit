@@ -141,6 +141,105 @@ describe("a missing chat in the chat screen and thread", () => {
     expect(status?.textContent, rerun).toBe("This chat can't be found.");
   });
 
+  test(`B6: every opening of a missing chat speaks again, while staying on the same missing chat speaks once (${rerun})`, async () => {
+    const alphaFirst = Promise.withResolvers<void>();
+    let alphaOpened = 0;
+    const connection: ChatConnection<never> = {
+      ...fakeConnection<never>({ replies: [], pace: 1 }),
+      listChats: () =>
+        Promise.resolve([
+          { session: "alpha", title: "Alpha" },
+          { session: "beta", title: "Beta" },
+        ]),
+      followChat: async function* (session) {
+        if (session === "alpha" && alphaOpened === 0) {
+          alphaOpened += 1;
+          await alphaFirst.promise;
+        }
+        yield "missing";
+      },
+    };
+
+    await page.draw(
+      <ChatScreen
+        words={gardenWords}
+        connection={connection}
+        open="alpha"
+        drawCard={() => undefined}
+      />,
+    );
+    const status = page.window.document.querySelector('p[role="status"]');
+    if (!(status instanceof page.window.HTMLElement)) {
+      throw new Error(`No status line drawn. ${rerun}`);
+    }
+    const statusParent = status.parentElement;
+    const spoken: string[] = [];
+    const observer = new page.window.MutationObserver(() => {
+      const text = status.textContent ?? "";
+      if (text.length > 0) spoken.push(text);
+    });
+    observer.observe(status, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+
+    const flush = () =>
+      page.settle(
+        () =>
+          new Promise<void>((done) => {
+            setTimeout(done, 0);
+          }),
+      );
+
+    await page.settle(() => alphaFirst.resolve());
+    await flush();
+
+    const box = page.window.document.querySelector("textarea#message-box");
+    if (!(box instanceof page.window.HTMLTextAreaElement)) {
+      throw new Error(`No message box drawn. ${rerun}`);
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(
+      page.window.HTMLTextAreaElement.prototype,
+      "value",
+    );
+    await page.settle(() => {
+      descriptor?.set?.call(box, "Still on alpha");
+      box.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+    });
+    await flush();
+
+    const findButton = (label: string) => {
+      const button = [...page.window.document.querySelectorAll("button")].find(
+        (candidate) => candidate.textContent?.trim() === label,
+      );
+      if (!(button instanceof page.window.HTMLButtonElement)) {
+        throw new Error(`No button labelled ${label}. ${rerun}`);
+      }
+      return button;
+    };
+
+    await page.settle(() => findButton("Beta").click());
+    await flush();
+    await page.settle(() => findButton("New chat").click());
+    await flush();
+    await page.settle(() => findButton("Alpha").click());
+    await flush();
+
+    observer.disconnect();
+    expect(spoken, rerun).toEqual([
+      "This chat can't be found.",
+      "This chat can't be found.",
+      "This chat can't be found.",
+    ]);
+    expect(status.textContent, rerun).toBe("This chat can't be found.");
+    expect(page.window.document.querySelector('p[role="status"]'), rerun).toBe(
+      status,
+    );
+    expect(status.getAttribute("role"), rerun).toBe("status");
+    expect(status.parentElement, rerun).toBe(statusParent);
+  });
+
   test(`B8: sending into a missing chat fails and returns the message to the box (${rerun})`, async () => {
     const clock = testClock();
     const connection = fakeConnection<never>({ replies: [], pace: 1, clock });
