@@ -58,11 +58,23 @@ const lastOf = (sent: readonly OutgoingMessage[]) => sent.at(-1);
 const answerIn = (message: OutgoingMessage | undefined) =>
   message?.answer?.choice;
 
+async function sentAgainWithItsOwnId(sent: readonly OutgoingMessage[]) {
+  const [first, again] = sent.slice(1);
+  if (first === undefined || again === undefined) {
+    throw new Error("The message was not sent twice.");
+  }
+  await expect(again).toEqual({ ...first, id: again.id });
+  await expect(again.id).not.toBe(first.id);
+}
+
 async function sendsOnlyTheWords(sent: readonly OutgoingMessage[]) {
   await expect(messageBox()).toHaveValue(herbIdea.send);
   await pressEnter();
   await replyShown();
-  await expect(lastOf(sent)).toEqual({ text: herbIdea.send });
+  await expect(lastOf(sent)).toEqual({
+    id: lastOf(sent)?.id,
+    text: herbIdea.send,
+  });
 }
 
 export const SentAgain: Story = {
@@ -71,7 +83,7 @@ export const SentAgain: Story = {
     await pressEnter();
     await replyShown();
     await expect(sent.slice(1)).toHaveLength(2);
-    await expect(sent[2]).toEqual(sent[1]);
+    await sentAgainWithItsOwnId(sent);
     await expect(
       within(thread()).getByRole("button", {
         name: `Chosen ${herbIdea.title}`,
@@ -156,6 +168,6 @@ export const AnotherChatOpened: Story = {
     await expect(messageBox()).toHaveValue(herbIdea.send);
     await pressEnter();
     await replyShown();
-    await expect(sent[2]).toEqual(sent[1]);
+    await sentAgainWithItsOwnId(sent);
   },
 };
