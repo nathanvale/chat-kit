@@ -37,6 +37,7 @@ export {
 export type {
   PictureIntakeState,
   PictureRefusal,
+  PutBackResult,
 } from "./behaviour/picture-store";
 export type { SendResult } from "./behaviour/chat-store";
 export { type ChatState, useChat } from "./behaviour/use-chat";
