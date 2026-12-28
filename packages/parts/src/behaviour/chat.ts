@@ -60,6 +60,8 @@ export type ChatWords = {
   readonly loadingAsked?: string;
   readonly loadingReply?: string;
   readonly unknownCard?: string;
+  readonly missingChat?: string;
+  readonly newChat?: string;
 };
 
 export type CardChoice =

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAnnouncement } from "../../behaviour/announcement";
 import type { Chat, ChatWords } from "../../behaviour/chat";
@@ -16,7 +16,7 @@ import { messageBoxId } from "../../components/message-box/message-box";
 import { Notice } from "../../components/notice/notice";
 import { chatTitleId, TitleBar } from "../../components/title-bar/title-bar";
 import { ChatsList } from "../chats-list/chats-list";
-import { Thread, type ThreadProps } from "../thread/thread";
+import { defaultMissingChat, Thread, type ThreadProps } from "../thread/thread";
 import { useOutgoingMessage } from "./use-outgoing-message";
 
 type ChatScreenProps<Card> = Pick<
@@ -51,6 +51,60 @@ function AboveBox({ notice, children }: AboveBoxProps) {
   );
 }
 
+type SpokenNotice = { readonly turn: number; readonly words: string };
+
+function useScreenAnnouncement<Card>(
+  active: Chat<Card>,
+  working: boolean,
+  missing: boolean,
+  missingChat: string | undefined,
+  boxNotice: SpokenNotice | null,
+  spokenCard: ((card: Card) => string) | undefined,
+): string {
+  const [spoken, setSpoken] = useState<SpokenNotice | null>(null);
+  const missingWords = missingChat ?? defaultMissingChat;
+  const boxTurn = boxNotice?.turn ?? 0;
+  const boxWords = boxNotice?.words ?? "";
+
+  useEffect(() => {
+    if (!missing) return;
+    setSpoken((now) => ({ turn: (now?.turn ?? 0) + 1, words: missingWords }));
+  }, [missing, active.id, missingWords]);
+
+  useEffect(() => {
+    if (boxTurn === 0) return;
+    setSpoken((now) => ({ turn: (now?.turn ?? 0) + 1, words: boxWords }));
+  }, [boxTurn, boxWords]);
+
+  return useAnnouncement(active, working, spoken, spokenCard);
+}
+
+function focusTargetFor<Card>(chat: Chat<Card>): string {
+  return chat.session === null ? messageBoxId : chatTitleId;
+}
+
+function screenActions<Card>(
+  hideDrawer: () => void,
+  startNew: () => void,
+  openChat: (chat: Chat<Card>) => void,
+  missing: boolean,
+) {
+  function goTo(show: () => void, focusAfter: string) {
+    flushSync(() => {
+      show();
+      hideDrawer();
+    });
+    focusById(focusAfter);
+  }
+  const startChat = () => goTo(startNew, messageBoxId);
+  return {
+    startChat,
+    chooseChat: (chat: Chat<Card>) =>
+      goTo(() => openChat(chat), focusTargetFor(chat)),
+    missingAction: missing ? { onNew: startChat } : undefined,
+  };
+}
+
 export function ChatScreen<Card>({
   words,
   starters = noStarters,
@@ -64,37 +118,31 @@ export function ChatScreen<Card>({
   belowList,
   ...thread
 }: ChatScreenProps<Card>) {
-  const { chats, active, busy, working, startNew, openChat, send } = useChat(
-    connection,
-    { open },
-  );
+  const { chats, active, busy, working, missing, startNew, openChat, send } =
+    useChat(connection, { open });
   const message = useOutgoingMessage({ active, busy, send });
   const [textSize, chooseSize] = useTextSize(storageKey, sent);
   const drawer = useDrawer(useNarrow());
   const { notice } = message;
-  const announcement = useAnnouncement(active, working, notice, spokenCard);
+  const announcement = useScreenAnnouncement(
+    active,
+    working,
+    missing,
+    words.missingChat,
+    notice,
+    spokenCard,
+  );
 
   useHeldControls();
   useEscape(drawer.modal, drawer.close);
 
-  function goTo(show: () => void, focusAfter: string) {
-    flushSync(() => {
-      show();
-      drawer.hide();
-    });
-    focusById(focusAfter);
-  }
-
-  function startChat() {
-    goTo(startNew, messageBoxId);
-  }
-
-  function chooseChat(chat: Chat<Card>) {
-    goTo(
-      () => openChat(chat),
-      chat.session === null ? messageBoxId : chatTitleId,
-    );
-  }
+  const { startChat, chooseChat, missingAction } = screenActions(
+    drawer.hide,
+    startNew,
+    openChat,
+    missing,
+  );
+  const threadPictures = pictures ? message.pictures : undefined;
 
   return (
     <div className="reader" data-text-size={textSize}>
@@ -143,7 +191,8 @@ export function ChatScreen<Card>({
           aboveBox={
             <AboveBox notice={notice?.words}>{thread.aboveBox}</AboveBox>
           }
-          pictures={pictures ? message.pictures : undefined}
+          pictures={threadPictures}
+          missing={missingAction}
         />
       </main>
       <p className="sr-only" role="status">

@@ -1,4 +1,5 @@
 import type { FormEvent, ReactNode } from "react";
+import { PillButton } from "../../atoms/pill-button/pill-button";
 import {
   type CardAnswer,
   type Chat,
@@ -38,8 +39,11 @@ export type ThreadProps<Card> = {
     | undefined;
   readonly aboveBox?: ReactNode;
   readonly pictures?: PictureIntake | undefined;
+  readonly missing?: { readonly onNew: () => void } | undefined;
 };
 
+export const defaultMissingChat = "This chat can't be found.";
+const defaultNewChat = "New chat";
 const noPhrases = (): readonly string[] => [];
 const sameWords = (reason: string): string => reason;
 
@@ -51,25 +55,77 @@ function shownCount<Card>(messages: readonly ChatMessage<Card>[]): number {
   );
 }
 
-function isSavedHistory<Card>(
-  chat: Chat<Card>,
-  message: ChatMessage<Card>,
-): boolean {
+function hasSavedHistory<Card>(chat: Chat<Card>): boolean {
+  return chat.messages.some(
+    (message) =>
+      message.id !== chat.failure?.id &&
+      !(message.kind === "asked" && message.sending === true),
+  );
+}
+
+function MissingChatNotice({
+  words,
+  onNew,
+}: {
+  readonly words: ChatWords;
+  readonly onNew: () => void;
+}) {
   return (
-    message.id !== chat.failure?.id &&
-    !(message.kind === "asked" && message.sending === true)
+    <div className="missing-chat">
+      <Notice text={words.missingChat ?? defaultMissingChat} />
+      <PillButton onClick={onNew}>{words.newChat ?? defaultNewChat}</PillButton>
+    </div>
+  );
+}
+
+function emptyThreadView<Card>(
+  props: ThreadProps<Card>,
+  box: {
+    readonly draft: string;
+    readonly placeholder: string;
+    readonly busy: boolean;
+    readonly onDraft: (text: string) => void;
+    readonly onSend: (event: FormEvent) => void;
+    readonly pictures: PictureIntake | undefined;
+  },
+  count: number,
+  working: boolean,
+): ReactNode {
+  if (count > 0 || props.missing !== undefined) return null;
+  if (props.chat.session !== null) {
+    return (
+      <LoadingThread
+        asked={props.words.loadingAsked}
+        reply={props.words.loadingReply}
+        box={box}
+      />
+    );
+  }
+  if (working) return null;
+  return (
+    <>
+      <section aria-label="Chat" className="thread">
+        <Welcome
+          greeting={props.words.greeting}
+          intro={props.intro}
+          ideas={props.ideas}
+          onAsk={(text) => props.onAsk(text)}
+          box={box}
+        />
+      </section>
+      <div />
+    </>
   );
 }
 
 export function Thread<Card>(props: ThreadProps<Card>) {
-  const { chat, words, phrasesOf = noPhrases } = props;
+  const { chat, words, phrasesOf = noPhrases, missing } = props;
   const count = shownCount(chat.messages);
   const { waitingFor = sameWords } = words;
-  const working = props.busy || chat.state === "working";
+  const working =
+    missing === undefined && (props.busy || chat.state === "working");
   const place = chat.session ?? chat.id;
-  const hasHistory = chat.messages.some((message) =>
-    isSavedHistory(chat, message),
-  );
+  const hasHistory = hasSavedHistory(chat);
   const savedHistory =
     chat.session !== null && chat.startedAs === undefined && hasHistory;
   const follow = useThreadFollow(
@@ -94,33 +150,8 @@ export function Thread<Card>(props: ThreadProps<Card>) {
     onSend: props.onSend,
     pictures: props.pictures,
   };
-
-  if (count === 0 && chat.session !== null) {
-    return (
-      <LoadingThread
-        asked={words.loadingAsked}
-        reply={words.loadingReply}
-        box={box}
-      />
-    );
-  }
-
-  if (count === 0 && !working) {
-    return (
-      <>
-        <section aria-label="Chat" className="thread">
-          <Welcome
-            greeting={words.greeting}
-            intro={props.intro}
-            ideas={props.ideas}
-            onAsk={(text) => props.onAsk(text)}
-            box={box}
-          />
-        </section>
-        <div />
-      </>
-    );
-  }
+  const empty = emptyThreadView(props, box, count, working);
+  if (empty !== null) return empty;
 
   return (
     <>
@@ -155,6 +186,9 @@ export function Thread<Card>(props: ThreadProps<Card>) {
           />
           {chat.waitingFor === null ? null : (
             <Notice text={waitingFor(chat.waitingFor)} />
+          )}
+          {missing === undefined ? null : (
+            <MissingChatNotice words={words} onNew={missing.onNew} />
           )}
           <div ref={follow.end} />
         </div>

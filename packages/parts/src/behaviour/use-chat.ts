@@ -22,6 +22,7 @@ export function useChat<Card>(
   }));
   const { store } = held;
   const view = useSyncExternalStore(store.subscribe, store.read, store.read);
+  const opening = store.opening();
   const { session } = view.active;
 
   useEffect(
@@ -30,10 +31,11 @@ export function useChat<Card>(
   );
   useEffect(() => {
     if (session === null) return;
-    return followWhileOpen(held.connection, held.clock, session, (snapshot) =>
-      held.store.streamed(session, snapshot),
-    );
-  }, [held, session]);
+    return followWhileOpen(held.connection, held.clock, session, (update) => {
+      if (update === "missing") held.store.missed(session);
+      else held.store.streamed(session, update);
+    });
+  }, [held, session, opening]);
   useEffect(() => held.store.release, [held]);
 
   return { ...view, ...store.actions };

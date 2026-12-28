@@ -30,6 +30,8 @@ type StoredChats<Card> = {
   readonly notes: ReadonlyMap<string, ChatNote>;
   readonly shown: ShownChat;
   readonly startedAs: ReadonlyMap<string, string>;
+  readonly missing: ReadonlySet<string>;
+  readonly opening: number;
   readonly busy: boolean;
 };
 
@@ -37,6 +39,7 @@ export type ChatView<Card> = {
   readonly chats: readonly Chat<Card>[];
   readonly active: Chat<Card>;
   readonly loading: boolean;
+  readonly missing: boolean;
   readonly busy: boolean;
   readonly working: boolean;
 };
@@ -49,9 +52,11 @@ export type ChatActions<Card> = {
 
 type ChatStore<Card> = {
   readonly read: () => ChatView<Card>;
+  readonly opening: () => number;
   readonly subscribe: (listener: () => void) => () => void;
   readonly listed: (chats: readonly SavedChat[]) => void;
   readonly streamed: (session: string, snapshot: ChatSnapshot<Card>) => void;
+  readonly missed: (session: string) => void;
   readonly release: () => void;
   readonly actions: ChatActions<Card>;
 };
@@ -95,6 +100,7 @@ function activeChat<Card>(stored: StoredChats<Card>): Chat<Card> {
 function viewOf<Card>(stored: StoredChats<Card>): ChatView<Card> {
   const active = activeChat(stored);
   const { saved, unsent, opened, busy } = stored;
+  const missing = active.session !== null && stored.missing.has(active.session);
   return {
     chats: [
       ...unsent,
@@ -103,9 +109,10 @@ function viewOf<Card>(stored: StoredChats<Card>): ChatView<Card> {
       ),
     ],
     active: { ...active, messages: threadMessages(active) },
-    loading: active.session !== null && !opened.has(active.session),
+    loading: active.session !== null && !opened.has(active.session) && !missing,
+    missing,
     busy,
-    working: busy || active.state === "working",
+    working: !missing && (busy || active.state === "working"),
   };
 }
 
@@ -126,6 +133,8 @@ export function chatStore<Card>(
         ? { kind: "unsent", id: firstChatId }
         : { kind: "saved", session: open, title: chatTitle("") },
     startedAs: new Map(),
+    missing: new Set(),
+    opening: 0,
     busy: false,
   };
   let view = viewOf(stored);
@@ -277,8 +286,15 @@ export function chatStore<Card>(
     change({ unsent: [fresh], shown: { kind: "unsent", id: fresh.id } });
   }
 
+  const withoutMissing = (session: string) => {
+    const next = new Set(stored.missing);
+    next.delete(session);
+    return next;
+  };
+
   return {
     read: () => view,
+    opening: () => stored.opening,
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -306,10 +322,17 @@ export function chatStore<Card>(
       change({
         opened: new Map(stored.opened).set(session, { ...snapshot, messages }),
         notes: noted(session, { ...note, sending }),
+        ...(stored.missing.has(session)
+          ? { missing: withoutMissing(session) }
+          : {}),
         ...(messages.length === 0 || known?.title === title
           ? {}
           : { saved: withTitle(stored.saved, session, title) }),
       });
+    },
+    missed: (session) => {
+      if (stored.missing.has(session)) return;
+      change({ missing: new Set(stored.missing).add(session) });
     },
     release: () => {
       for (const src of pictures) URL.revokeObjectURL(src);
@@ -318,8 +341,20 @@ export function chatStore<Card>(
     actions: {
       startNew,
       openChat: ({ session, title }) => {
-        if (session === null) startNew();
-        else change({ shown: { kind: "saved", session, title } });
+        if (session === null) {
+          startNew();
+          return;
+        }
+        const wasMissing = stored.missing.has(session);
+        change({
+          shown: { kind: "saved", session, title },
+          ...(wasMissing
+            ? {
+                missing: withoutMissing(session),
+                opening: stored.opening + 1,
+              }
+            : {}),
+        });
       },
       send,
     },
