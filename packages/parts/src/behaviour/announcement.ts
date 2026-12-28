@@ -136,6 +136,19 @@ function hearNew<Card>(heard: Heard, chat: Chat<Card>): void {
 }
 
 const announceAfter = 400;
+const repeatAfter = 100;
+
+type StatusWords = {
+  readonly words: string;
+  readonly repeat: string | null;
+};
+
+const silent: StatusWords = { words: "", repeat: null };
+
+function spokenNext(now: StatusWords, words: string): StatusWords {
+  const repeats = words.length > 0 && words === (now.repeat ?? now.words);
+  return repeats ? { words: "", repeat: words } : { words, repeat: null };
+}
 
 export function useAnnouncement<Card>(
   chat: Chat<Card>,
@@ -143,36 +156,21 @@ export function useAnnouncement<Card>(
   note: { readonly turn: number; readonly words: string } | null,
   spokenCard?: SpokenCard<Card>,
 ): string {
-  const [words, setWords] = useState("");
+  const [status, setStatus] = useState<StatusWords>(silent);
   const seen = useRef<Heard | null>(null);
-  const lastSpoken = useRef("");
-  const repeatTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  function speak(next: string): void {
-    if (repeatTimer.current !== null) {
-      clearTimeout(repeatTimer.current);
-      repeatTimer.current = null;
-    }
-    if (next.length > 0 && lastSpoken.current === next) {
-      lastSpoken.current = "";
-      setWords("");
-      repeatTimer.current = setTimeout(() => {
-        repeatTimer.current = null;
-        lastSpoken.current = next;
-        setWords(next);
-      }, 0);
-      return;
-    }
-    lastSpoken.current = next;
-    setWords(next);
-  }
+  const speak = (words: string) => setStatus((now) => spokenNext(now, words));
 
-  useEffect(
-    () => () => {
-      if (repeatTimer.current !== null) clearTimeout(repeatTimer.current);
-    },
-    [],
-  );
+  const { repeat } = status;
+  useEffect(() => {
+    if (repeat === null) return;
+    const later = setTimeout(() => {
+      setStatus({ words: repeat, repeat: null });
+    }, repeatAfter);
+    return () => {
+      clearTimeout(later);
+    };
+  }, [repeat]);
 
   useEffect(() => {
     const heard = seen.current?.id === chat.id ? seen.current : heardFrom(chat);
@@ -200,5 +198,5 @@ export function useAnnouncement<Card>(
     if (turn > 0) speak(noted);
   }, [turn, noted]);
 
-  return words;
+  return status.words;
 }

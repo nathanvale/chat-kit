@@ -188,7 +188,7 @@ describe("a missing chat in the chat screen and thread", () => {
       page.settle(
         () =>
           new Promise<void>((done) => {
-            setTimeout(done, 0);
+            setTimeout(done, 150);
           }),
       );
 

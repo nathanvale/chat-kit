@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 import type { ChatConnection, ChatSnapshot } from "../../behaviour/connection";
 import { ChatScreen } from "./chat-screen";
 import {
@@ -101,5 +101,63 @@ export const MissingAfterMessages: Story = {
       within(thread()).getByRole("button", { name: "Start another" }),
     );
     await expect(messageBox()).toHaveFocus();
+  },
+};
+
+function bothMissingConnection(): ChatConnection<GardenCard> {
+  return {
+    ...quickly(),
+    listChats: () =>
+      Promise.resolve([
+        { session: "roses", title: "Roses" },
+        { session: "herbs", title: "Herbs" },
+      ]),
+    followChat: async function* () {
+      yield "missing";
+    },
+  };
+}
+
+async function chooseMissingChat(title: string) {
+  const chats = screen.queryByRole("button", { name: "Chats" });
+  if (chats !== null) await userEvent.click(chats);
+  await userEvent.click(await screen.findByRole("button", { name: title }));
+  await soon(() =>
+    expect(
+      within(thread()).getByText("This chat can't be found."),
+    ).toBeVisible(),
+  );
+}
+
+export const EveryMissingChatIsSpoken: Story = {
+  play: async ({ mount }) => {
+    await mount(
+      <GardenScreen connection={bothMissingConnection} open="roses" />,
+    );
+    await soon(() =>
+      expect(spoken()).toHaveTextContent("This chat can't be found."),
+    );
+    const heard: string[] = [];
+    const listener = new MutationObserver(() => {
+      const words = spoken().textContent;
+      if (words.length > 0) heard.push(words);
+    });
+    listener.observe(spoken(), {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+
+    await chooseMissingChat("Herbs");
+    await soon(() => expect(heard).toHaveLength(1));
+    await chooseMissingChat("Roses");
+    await soon(() => expect(heard).toHaveLength(2));
+
+    await userEvent.type(messageBox(), "Draft words");
+    listener.disconnect();
+    await expect(heard).toEqual([
+      "This chat can't be found.",
+      "This chat can't be found.",
+    ]);
   },
 };
