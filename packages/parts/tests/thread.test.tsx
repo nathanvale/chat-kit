@@ -90,6 +90,70 @@ describe("the welcome", () => {
     expect(welcomeWith([])).toContain("<h2>Hello</h2>");
     expect(welcomeWith([])).not.toContain("<ul");
   });
+
+  test(`choosing a starter idea asks it with no card answer (${rerun})`, async () => {
+    const page = await browserPage();
+    const scroll = installScrollSupport(page);
+    const askedIdeas: (readonly [string, unknown])[] = [];
+    try {
+      await page.draw(
+        <Thread
+          chat={{ ...gardenChat([]), session: null }}
+          busy={false}
+          draft=""
+          words={gardenWords}
+          onDraft={() => {}}
+          onSend={() => {}}
+          onAsk={(text, answer) => {
+            askedIdeas.push([text, answer]);
+          }}
+          ideas={["What likes shade?", "When to prune lavender?"]}
+          drawCard={() => undefined}
+        />,
+      );
+      const chip = [...page.window.document.querySelectorAll("button")].find(
+        (button) => button.textContent?.trim() === "What likes shade?",
+      );
+      if (!(chip instanceof page.window.HTMLButtonElement)) {
+        throw new Error(`No starter idea button drawn. ${rerun}`);
+      }
+      await page.settle(() => chip.click());
+      expect(askedIdeas, rerun).toEqual([["What likes shade?", undefined]]);
+    } finally {
+      scroll.restore();
+      await page.close();
+    }
+  });
+});
+
+describe("a thread waiting on someone", () => {
+  test(`it shows each waiting reason as given when no waitingFor words are supplied (${rerun})`, () => {
+    const reasons = [
+      "Waiting for a gardener to confirm.",
+      "Waiting on soil test notes.",
+      "Waiting for rain gauge check.",
+    ];
+    for (const reason of reasons) {
+      const html = renderToString(
+        <Thread
+          chat={{
+            ...gardenChat([asked("asked-1", "Check the beds")]),
+            waitingFor: reason,
+          }}
+          busy={false}
+          draft=""
+          words={gardenWords}
+          onDraft={() => {}}
+          onSend={() => {}}
+          onAsk={() => {}}
+          ideas={[]}
+          drawCard={() => undefined}
+        />,
+      );
+      expect(html, rerun).toContain(`class="notice"`);
+      expect(html, rerun).toContain(reason);
+    }
+  });
 });
 
 describe("a saved chat with replies and no question", () => {
