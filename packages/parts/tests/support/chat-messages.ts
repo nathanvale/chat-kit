@@ -18,7 +18,10 @@ export const picture = (id: string): Content => ({
   id,
   picture: { src: "/garden.png", alt: "A garden bed" },
 });
-export const asked = (id: string, text: string): ChatMessage<SeedCard> => ({
+export const asked = (
+  id: string,
+  text: string,
+): Extract<ChatMessage<SeedCard>, { readonly kind: "asked" }> => ({
   kind: "asked",
   id,
   content: [words(`${id}-words`, text)],

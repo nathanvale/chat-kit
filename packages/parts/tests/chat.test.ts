@@ -21,7 +21,10 @@ const words = (id: string, text: string) => ({
   id,
   text,
 });
-const askedWith = (id: string, text: string): Message => ({
+const askedWith = (
+  id: string,
+  text: string,
+): Extract<Message, { readonly kind: "asked" }> => ({
   kind: "asked",
   id,
   content: [words(`${id}-words`, text)],
@@ -41,7 +44,7 @@ function chatWith(change: Partial<Chat<PlantCard>>): Chat<PlantCard> {
   return { ...newChat("chat-1"), ...change };
 }
 
-const sentAt = (after: number) => ({ id: "s", text: "More shade?", after });
+const sentMessage = { id: "s", text: "More shade?" };
 
 test("a new chat is empty, and a saved one keeps its session and title", () => {
   const empty = {
@@ -145,23 +148,24 @@ describe("a sent question shows at once and gives way to the saved one", () => {
 
   test("it shows after the messages already there, marked as sending", () => {
     expect(
-      threadMessages(chatWith({ messages: [asked], sending: sentAt(1) })),
+      threadMessages(chatWith({ messages: [asked], sending: sentMessage })),
       rerun,
     ).toEqual([asked, optimistic]);
   });
 
   test("once the saved question arrives it is shown once", () => {
+    const matched: Message = { ...asked, sentId: "s" };
     expect(
-      threadMessages(chatWith({ messages: [asked], sending: sentAt(0) })),
+      threadMessages(chatWith({ messages: [matched], sending: sentMessage })),
       rerun,
-    ).toEqual([asked]);
+    ).toEqual([matched]);
   });
 
   test("its words come before its picture, and its answer is kept", () => {
     const answer = { card: "b-2", choice: "fern" };
     expect(
       threadMessages(
-        chatWith({ sending: { ...sentAt(0), picture: seeds, answer } }),
+        chatWith({ sending: { ...sentMessage, picture: seeds, answer } }),
       ),
       rerun,
     ).toEqual([
@@ -176,7 +180,7 @@ describe("a sent question shows at once and gives way to the saved one", () => {
   test("a picture without words shows only the picture", () => {
     expect(
       threadMessages(
-        chatWith({ sending: { ...sentAt(0), text: "", picture: seeds } }),
+        chatWith({ sending: { ...sentMessage, text: "", picture: seeds } }),
       ),
       rerun,
     ).toEqual([

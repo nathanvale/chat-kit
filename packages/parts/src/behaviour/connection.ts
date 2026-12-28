@@ -12,6 +12,7 @@ export type OutgoingPicture = Required<Omit<Picture, "src">> & {
 };
 
 export type OutgoingMessage = {
+  readonly id: string;
   readonly text: string;
   readonly picture?: OutgoingPicture;
   readonly answer?: CardAnswer;

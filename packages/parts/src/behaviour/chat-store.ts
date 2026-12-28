@@ -4,7 +4,6 @@ import {
   chatTitle,
   newChat,
   readerFailure,
-  readerMessageCount,
   stillSending,
   threadMessages,
   withMessages,
@@ -46,7 +45,7 @@ export type SendResult = "sent" | "failed" | "refused";
 export type ChatActions<Card> = {
   readonly startNew: () => void;
   readonly openChat: (chat: Chat<Card>) => void;
-  readonly send: (message: OutgoingMessage) => Promise<SendResult>;
+  readonly send: (message: Omit<OutgoingMessage, "id">) => Promise<SendResult>;
 };
 
 type ChatStore<Card> = {
@@ -60,6 +59,18 @@ type ChatStore<Card> = {
 
 const quiet: ChatNote = { sending: null, failure: null };
 const firstChatId = "new-chat-0";
+
+function outgoingId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const version = bytes[6];
+  const variant = bytes[8];
+  if (version !== undefined) bytes[6] = (version & 0x0f) | 0x40;
+  if (variant !== undefined) bytes[8] = (variant & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 function withTitle(
   chats: readonly SavedChat[],
@@ -163,15 +174,11 @@ export function chatStore<Card>(
   const unsentWith = (id: string, next: Partial<Chat<Card>>) =>
     stored.unsent.map((chat) => (chat.id === id ? { ...chat, ...next } : chat));
 
-  function sendingFrom(
-    message: OutgoingMessage,
-    after: Sending["after"],
-  ): Sending {
-    const { text, picture, answer } = message;
+  function sendingFrom(message: OutgoingMessage): Sending {
+    const { id, text, picture, answer } = message;
     const sending = {
-      id: newId("msg"),
+      id,
       text,
-      after,
       ...(answer === undefined ? {} : { answer }),
     };
     if (picture === undefined) return sending;
@@ -234,18 +241,15 @@ export function chatStore<Card>(
     });
   }
 
-  async function send(message: OutgoingMessage): Promise<SendResult> {
+  async function send(
+    message: Omit<OutgoingMessage, "id">,
+  ): Promise<SendResult> {
     const text = message.text.trim();
     const empty = text.length === 0 && message.picture === undefined;
     if (empty || stored.busy) return "refused";
-    const outgoing = { ...message, text };
-    const { id, session: known, messages } = activeChat(stored);
-    const loaded =
-      known === null || stored.startedAs.has(known) || messages.length > 0;
-    const sending = sendingFrom(
-      outgoing,
-      loaded ? readerMessageCount(messages) : null,
-    );
+    const outgoing: OutgoingMessage = { ...message, id: outgoingId(), text };
+    const { id, session: known } = activeChat(stored);
+    const sending = sendingFrom(outgoing);
     const note = { sending, failure: null };
     const title = chatTitle(text);
     change({

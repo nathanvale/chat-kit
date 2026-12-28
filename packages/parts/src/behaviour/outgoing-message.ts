@@ -25,7 +25,7 @@ type FailedMessage = WrittenMessage & { readonly failed: FailedSend };
 export type LeavingMessage = {
   readonly from: "box" | "asked";
   readonly written: FailedMessage;
-  readonly outgoing: OutgoingMessage;
+  readonly outgoing: Omit<OutgoingMessage, "id">;
 };
 
 type BoxView = {
