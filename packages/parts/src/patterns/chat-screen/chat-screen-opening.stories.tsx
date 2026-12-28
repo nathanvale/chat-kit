@@ -68,7 +68,13 @@ const fromEnd = () => {
   return scrollHeight - scrollTop - clientHeight;
 };
 
+const scrollReported = () =>
+  new Promise<void>((settle) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => settle()));
+  });
+
 async function scrollUpTo(top: number) {
+  await scrollReported();
   await fireEvent.wheel(thread());
   thread().scrollTop = top;
   await screen.findByRole("button", { name: /^Jump/ });
@@ -114,6 +120,7 @@ async function expectKeptPlaceRestoredOnReturn() {
     await screen.findByRole("button", { name: "Garden notes" }),
   );
   await soon(() => expect(thread().scrollTop).toBe(kept));
+  await motionDone();
   await expect(
     screen.getByRole("button", { name: "Jump to the latest message" }),
   ).toBeVisible();
