@@ -82,6 +82,9 @@ The picture file in an Outgoing message, with its size and spoken description, s
 **Saved chat**:
 A Chat the Connection can open again, known by its session and title.
 
+**Missing chat**:
+A Saved chat the Connection can no longer find. The Parts stop following it, show a Notice and offer a New chat.
+
 **Picture**:
 An image with words describing it. A picture a person adds stays in the browser until the Connection sends it.
 
