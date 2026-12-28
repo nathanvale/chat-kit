@@ -91,12 +91,12 @@ describe("a missing chat in the chat screen and thread", () => {
     if (!(box instanceof page.window.HTMLTextAreaElement)) {
       throw new Error(`No message box drawn. ${rerun}`);
     }
-    const setValue = Object.getOwnPropertyDescriptor(
+    const descriptor = Object.getOwnPropertyDescriptor(
       page.window.HTMLTextAreaElement.prototype,
       "value",
-    )?.set;
+    );
     await page.settle(() => {
-      setValue?.call(box, "Draft question");
+      descriptor?.set?.call(box, "Draft question");
       box.dispatchEvent(new page.window.Event("input", { bubbles: true }));
     });
     await page.settle(() => held.resolve());
@@ -125,13 +125,7 @@ describe("a missing chat in the chat screen and thread", () => {
   });
 
   test(`B5 custom words: uses missingChat and newChat from ChatWords (${rerun})`, async () => {
-    const connection: ChatConnection<never> = {
-      ...fakeConnection<never>({ replies: [], pace: 1 }),
-      listChats: () => Promise.resolve([]),
-      followChat: async function* () {
-        yield "missing";
-      },
-    };
+    const connection = fakeConnection<never>({ replies: [], pace: 1 });
     await page.draw(
       <ChatScreen
         words={{
@@ -156,13 +150,7 @@ describe("a missing chat in the chat screen and thread", () => {
   });
 
   test(`B6: speaks the missing notice once through the status line (${rerun})`, async () => {
-    const connection: ChatConnection<never> = {
-      ...fakeConnection<never>({ replies: [], pace: 1 }),
-      listChats: () => Promise.resolve([]),
-      followChat: async function* () {
-        yield "missing";
-      },
-    };
+    const connection = fakeConnection<never>({ replies: [], pace: 1 });
     await page.draw(
       <ChatScreen
         words={gardenWords}
