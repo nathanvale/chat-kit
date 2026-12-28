@@ -77,7 +77,7 @@ async function openScreen(
   return { base, now, pass };
 }
 
-describe("A1: send returns sent, failed or refused", () => {
+describe("send returns sent, failed or refused", () => {
   test("empty message is refused and changes nothing", async () => {
     const sent: unknown[] = [];
     const shown = await openScreen((connection) => ({
@@ -124,9 +124,9 @@ describe("A1: send returns sent, failed or refused", () => {
   });
 });
 
-describe("A2: two sends in one tick", () => {
+describe("two sends in one tick", () => {
   test("first is sent, second is refused, connection sees one, second stays whole", async () => {
-    const delivered: unknown[] = [];
+    const delivered: { readonly text: string }[] = [];
     const shown = await openScreen((connection) => ({
       ...connection,
       sendMessage: (session, message) => {
@@ -136,19 +136,22 @@ describe("A2: two sends in one tick", () => {
     }));
     const picture = seedPicture();
     const second = { text: "What about moss?", picture };
-    const results: SendResult[] = [];
+    const firstResults: SendResult[] = [];
+    const secondResults: SendResult[] = [];
     await page.settle(() => {
       const chat = shown.now();
       void chat.send({ text: "What likes shade?" }).then((answer) => {
-        results.push(answer);
+        firstResults.push(answer);
       });
       void chat.send(second).then((answer) => {
-        results.push(answer);
+        secondResults.push(answer);
       });
     });
     await shown.pass(4 * pace);
-    expect(results, rerun).toEqual(["refused", "sent"]);
+    expect(firstResults, rerun).toEqual(["sent"]);
+    expect(secondResults, rerun).toEqual(["refused"]);
     expect(delivered.length, rerun).toBe(1);
+    expect(delivered[0]?.text, rerun).toBe("What likes shade?");
     expect(second.text, rerun).toBe("What about moss?");
     expect(second.picture, rerun).toBe(picture);
     expect(second.picture.file.name, rerun).toBe("seeds.png");
@@ -157,7 +160,7 @@ describe("A2: two sends in one tick", () => {
   });
 });
 
-describe("A3: Chat screen handles refused sends", () => {
+describe("Chat screen handles refused sends", () => {
   test("a written message that is refused comes back to the box whole", async () => {
     const png = new File(
       [Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10)],

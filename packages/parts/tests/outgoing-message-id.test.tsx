@@ -184,7 +184,7 @@ async function runOrder(
   }
 }
 
-describe("B4, B5 & B7: every interleaving of two devices and first snapshot", () => {
+describe("every interleaving of two devices and first snapshot", () => {
   test("there are 180 valid orders of the six events", () => {
     expect(allOrders.length, rerun).toBe(180);
   });
@@ -192,37 +192,33 @@ describe("B4, B5 & B7: every interleaving of two devices and first snapshot", ()
   test.each([
     ["different words", "What likes shade?"],
     ["same words as last old question", "Question 11?"],
-  ])(
-    "all 180 orders stay right with %s",
-    async (_label, ownText) => {
-      for (const order of allOrders) {
-        const { ownId, seen, spoken } = await runOrder(ownText, order);
-        const why = `${ownText} | ${order.join(" -> ")}. ${rerun}`;
-        const ownCount = (thread: readonly ChatMessage<SeedCard>[]) =>
-          thread.filter(
-            (message) =>
-              message.kind === "asked" &&
-              (message.id === ownId || message.sentId === ownId),
-          ).length;
-        expect(
-          seen.map(({ thread }) => ownCount(thread)),
-          why,
-        ).toEqual(seen.map(() => 1));
-        expect(seen.at(-1)?.working, why).toBe(false);
-        expect(seen.at(-1)?.thread.length, why).toBe(history.length + 4);
+  ])("all 180 orders stay right with %s", async (_label, ownText) => {
+    for (const order of allOrders) {
+      const { ownId, seen, spoken } = await runOrder(ownText, order);
+      const why = `${ownText} | ${order.join(" -> ")}. ${rerun}`;
+      const ownCount = (thread: readonly ChatMessage<SeedCard>[]) =>
+        thread.filter(
+          (message) =>
+            message.kind === "asked" &&
+            (message.id === ownId || message.sentId === ownId),
+        ).length;
+      expect(
+        seen.map(({ thread }) => ownCount(thread)),
+        why,
+      ).toEqual(seen.map(() => 1));
+      expect(seen.at(-1)?.working, why).toBe(false);
+      expect(seen.at(-1)?.thread.length, why).toBe(history.length + 4);
 
-        const said = spoken.join(" ");
-        expect(said, why).not.toContain("Old words.");
-        const ownMatches = said.split(ownReply).length - 1;
-        expect(ownMatches, why).toBe(1);
+      const said = spoken.join(" ");
+      expect(said, why).not.toContain("Old words.");
+      const ownMatches = said.split(ownReply).length - 1;
+      expect(ownMatches, why).toBe(1);
 
-        const otherIsHistory =
-          order.indexOf("otherReplied") < order.indexOf("first") &&
-          order.indexOf("otherReplied") < order.indexOf("ownAsked");
-        const otherMatches = said.split(otherReply).length - 1;
-        expect(otherMatches, why).toBe(otherIsHistory ? 0 : 1);
-      }
-    },
-    60_000,
-  );
+      const otherIsHistory =
+        order.indexOf("otherReplied") < order.indexOf("first") &&
+        order.indexOf("otherReplied") < order.indexOf("ownAsked");
+      const otherMatches = said.split(otherReply).length - 1;
+      expect(otherMatches, why).toBe(otherIsHistory ? 0 : 1);
+    }
+  });
 });

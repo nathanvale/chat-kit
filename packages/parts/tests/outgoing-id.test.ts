@@ -6,7 +6,7 @@ import { testClock } from "./support/test-clock";
 
 const rerun = "rerun: bun run --cwd packages/parts test outgoing-id.test.ts";
 
-describe("B1 & B3: outgoing message ids", () => {
+describe("outgoing message ids", () => {
   test("two fresh stores generate distinct ids across reloads and devices", async () => {
     const ids: string[] = [];
     const makeStore = () =>
@@ -77,7 +77,7 @@ describe("B1 & B3: outgoing message ids", () => {
   });
 });
 
-describe("B6: fake connection returns the outgoing id", () => {
+describe("fake connection returns the outgoing id", () => {
   test("fakeConnection echoes the outgoing id on the saved question", async () => {
     const clock = testClock();
     const connection = fakeConnection<never>({
