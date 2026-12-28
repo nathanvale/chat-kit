@@ -31,6 +31,20 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+function hearStatus() {
+  const heard: string[] = [];
+  const listener = new MutationObserver(() => {
+    const words = spoken().textContent;
+    if (words.length > 0) heard.push(words);
+  });
+  listener.observe(spoken(), {
+    childList: true,
+    characterData: true,
+    subtree: true,
+  });
+  return { heard, stop: () => listener.disconnect() };
+}
+
 export const MissingSavedChat: Story = {
   play: async () => {
     await soon(() =>
@@ -38,7 +52,9 @@ export const MissingSavedChat: Story = {
         within(thread()).getByText("This chat can't be found."),
       ).toBeVisible(),
     );
-    await expect(spoken()).toHaveTextContent("This chat can't be found.");
+    await soon(() =>
+      expect(spoken()).toHaveTextContent("This chat can't be found."),
+    );
     await userEvent.type(messageBox(), "Draft words");
     await expect(messageBox()).toHaveValue("Draft words");
     await expect(spoken()).toHaveTextContent("This chat can't be found.");
@@ -88,6 +104,7 @@ export const MissingAfterMessages: Story = {
       expect(within(thread()).getByText("Ferns like shade.")).toBeVisible(),
     );
     await userEvent.type(messageBox(), "Still typing");
+    const { heard, stop } = hearStatus();
     held.resolve();
     await soon(() =>
       expect(
@@ -96,11 +113,15 @@ export const MissingAfterMessages: Story = {
     );
     await expect(within(thread()).getByText("Ferns like shade.")).toBeVisible();
     await expect(messageBox()).toHaveValue("Still typing");
-    await expect(spoken()).toHaveTextContent("This garden note is gone.");
+    await soon(() =>
+      expect(spoken()).toHaveTextContent("This garden note is gone."),
+    );
     await userEvent.click(
       within(thread()).getByRole("button", { name: "Start another" }),
     );
     await expect(messageBox()).toHaveFocus();
+    stop();
+    await expect(heard).toEqual(["This garden note is gone."]);
   },
 };
 
@@ -134,16 +155,7 @@ export const EveryMissingChatIsSpoken: Story = {
     await soon(() =>
       expect(spoken()).toHaveTextContent("This chat can't be found."),
     );
-    const heard: string[] = [];
-    const listener = new MutationObserver(() => {
-      const words = spoken().textContent;
-      if (words.length > 0) heard.push(words);
-    });
-    listener.observe(spoken(), {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
+    const { heard, stop } = hearStatus();
 
     await chooseMissingChat("Herbs");
     await soon(() => expect(heard).toHaveLength(1));
@@ -151,7 +163,7 @@ export const EveryMissingChatIsSpoken: Story = {
     await soon(() => expect(heard).toHaveLength(2));
 
     await userEvent.type(messageBox(), "Draft words");
-    listener.disconnect();
+    stop();
     await expect(heard).toEqual([
       "This chat can't be found.",
       "This chat can't be found.",
