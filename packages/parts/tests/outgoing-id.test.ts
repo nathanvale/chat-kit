@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { stillSending } from "../src/behaviour/chat";
 import { chatStore } from "../src/behaviour/chat-store";
 import { fakeConnection } from "../src/behaviour/fake-connection";
@@ -71,9 +71,9 @@ describe("outgoing message ids", () => {
       sentId: "own-id",
       content: [{ kind: "words" as const, id: "w-3", text: "Thanks" }],
     };
-    expect(stillSending(waiting, [otherQuestion]), rerun).toEqual(waiting);
-    expect(stillSending(waiting, [sameWords]), rerun).toEqual(waiting);
-    expect(stillSending(waiting, [matched]), rerun).toBeNull();
+    expect(stillSending([waiting], [otherQuestion]), rerun).toEqual([waiting]);
+    expect(stillSending([waiting], [sameWords]), rerun).toEqual([waiting]);
+    expect(stillSending([waiting], [matched]), rerun).toEqual([]);
   });
 });
 
@@ -135,5 +135,183 @@ describe("fake connection returns the outgoing id", () => {
         ),
       rerun,
     ).toBe(true);
+  });
+});
+
+describe("multiple waiting sends", () => {
+  const seedPicture = (name: string) => ({
+    file: new File([Uint8Array.of(137, 80, 78, 71)], name, {
+      type: "image/png",
+    }),
+    alt: name,
+    width: 40,
+    height: 30,
+  });
+
+  const savedQuestion = (id: string, text: string, sentId: string) => ({
+    kind: "asked" as const,
+    id,
+    sentId,
+    content: [{ kind: "words" as const, id: `${id}-words`, text }],
+  });
+
+  const waitingIds = (
+    messages: ReturnType<
+      ReturnType<typeof chatStore<never>>["read"]
+    >["active"]["messages"],
+  ) =>
+    messages
+      .filter((message) => message.kind === "asked" && message.sending === true)
+      .map((message) => message.id);
+
+  test("new chat and unloaded saved chat both keep every waiting message in order until its own id arrives", async () => {
+    for (const open of [undefined, "saved-1"]) {
+      const sentIds: string[] = [];
+      const store = chatStore<never>(
+        {
+          startChat: () => Promise.resolve("started-1"),
+          sendMessage: (_session, message) => {
+            sentIds.push(message.id);
+            return Promise.resolve();
+          },
+        },
+        open,
+      );
+      expect(await store.actions.send({ text: "One?" }), rerun).toBe("sent");
+      expect(await store.actions.send({ text: "Two?" }), rerun).toBe("sent");
+      const [firstId, secondId] = sentIds;
+      if (firstId === undefined || secondId === undefined) {
+        throw new Error(`Expected two sent ids. ${rerun}`);
+      }
+      expect(waitingIds(store.read().active.messages), rerun).toEqual([
+        firstId,
+        secondId,
+      ]);
+      const session = open ?? "started-1";
+      store.streamed(session, {
+        state: "working",
+        waitingFor: null,
+        step: null,
+        messages: [savedQuestion("s-2", "Two?", secondId)],
+      });
+      expect(waitingIds(store.read().active.messages), rerun).toEqual([
+        firstId,
+      ]);
+      store.streamed(session, {
+        state: "idle",
+        waitingFor: null,
+        step: null,
+        messages: [
+          savedQuestion("s-1", "One?", firstId),
+          savedQuestion("s-2", "Two?", secondId),
+        ],
+      });
+      expect(waitingIds(store.read().active.messages), rerun).toEqual([]);
+    }
+  });
+
+  test("failing a second send removes only its own waiting message and releases only its picture preview", async () => {
+    const created: string[] = [];
+    const revoked: string[] = [];
+    const createPreview = spyOn(URL, "createObjectURL").mockImplementation(
+      () => {
+        const url = `blob:preview-${String(created.length + 1)}`;
+        created.push(url);
+        return url;
+      },
+    );
+    const revokePreview = spyOn(URL, "revokeObjectURL").mockImplementation(
+      (url: string) => {
+        revoked.push(url);
+      },
+    );
+    try {
+      const sentIds: string[] = [];
+      let failNext = false;
+      const store = chatStore<never>(
+        {
+          startChat: () => Promise.resolve("chat-1"),
+          sendMessage: (_session, message) => {
+            sentIds.push(message.id);
+            return failNext
+              ? Promise.reject(new Error("The shed is locked."))
+              : Promise.resolve();
+          },
+        },
+        "chat-1",
+      );
+      expect(
+        await store.actions.send({
+          text: "First?",
+          picture: seedPicture("first.png"),
+        }),
+        rerun,
+      ).toBe("sent");
+      failNext = true;
+      expect(
+        await store.actions.send({
+          text: "Second?",
+          picture: seedPicture("second.png"),
+        }),
+        rerun,
+      ).toBe("failed");
+
+      const [firstId] = sentIds;
+      if (firstId === undefined) throw new Error(`Missing first id. ${rerun}`);
+      expect(waitingIds(store.read().active.messages), rerun).toEqual([
+        firstId,
+      ]);
+      expect(revoked, rerun).toEqual(["blob:preview-2"]);
+
+      store.streamed("chat-1", {
+        state: "idle",
+        waitingFor: null,
+        step: null,
+        messages: [savedQuestion("s-1", "First?", firstId)],
+      });
+      expect(waitingIds(store.read().active.messages), rerun).toEqual([]);
+      expect(revoked, rerun).toEqual(["blob:preview-2", "blob:preview-1"]);
+    } finally {
+      createPreview.mockRestore();
+      revokePreview.mockRestore();
+    }
+  });
+
+  test("sent judges arrival by its own id when an earlier send is still waiting", async () => {
+    const answers: { readonly id: string; readonly resolve: () => void }[] = [];
+    const store = chatStore<never>(
+      {
+        startChat: () => Promise.resolve("chat-1"),
+        sendMessage: (_session, message) => {
+          const pending = Promise.withResolvers<void>();
+          answers.push({ id: message.id, resolve: () => pending.resolve() });
+          return pending.promise;
+        },
+      },
+      "chat-1",
+    );
+    store.streamed("chat-1", {
+      state: "idle",
+      waitingFor: null,
+      step: null,
+      messages: [],
+    });
+
+    const first = store.actions.send({ text: "One?" });
+    answers[0]?.resolve();
+    expect(await first, rerun).toBe("sent");
+
+    const second = store.actions.send({ text: "Two?" });
+    const secondId = answers[1]?.id;
+    if (secondId === undefined) throw new Error(`Missing second id. ${rerun}`);
+    store.streamed("chat-1", {
+      state: "idle",
+      waitingFor: null,
+      step: null,
+      messages: [savedQuestion("s-2", "Two?", secondId)],
+    });
+    answers[1]?.resolve();
+    expect(await second, rerun).toBe("sent");
+    expect(store.read().working, rerun).toBe(false);
   });
 });

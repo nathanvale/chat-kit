@@ -46,7 +46,7 @@ export type Chat<Card> = {
   readonly step: string | null;
   readonly title: string;
   readonly messages: readonly ChatMessage<Card>[];
-  readonly sending: Sending | null;
+  readonly sending: readonly Sending[];
   readonly failure: ProblemMessage | null;
 };
 
@@ -90,7 +90,7 @@ export function newChat<Card>(id: string): Chat<Card> {
     step: null,
     title: newChatTitle,
     messages: [],
-    sending: null,
+    sending: [],
     failure: null,
   };
 }
@@ -136,15 +136,18 @@ export function readerMessageCount<Card>(
 }
 
 export function stillSending<Card>(
-  sending: Sending | null,
+  sending: readonly Sending[],
   messages: readonly ChatMessage<Card>[],
-): Sending | null {
-  if (sending === null) return null;
-  return messages.some(
-    (message) => message.kind === "asked" && message.sentId === sending.id,
-  )
-    ? null
-    : sending;
+): readonly Sending[] {
+  if (sending.length === 0) return sending;
+  const arrived = new Set(
+    messages.flatMap((message) =>
+      message.kind === "asked" && message.sentId !== undefined
+        ? [message.sentId]
+        : [],
+    ),
+  );
+  return sending.filter((item) => !arrived.has(item.id));
 }
 
 export function askedMessage(
@@ -173,9 +176,9 @@ export function threadMessages<Card>(
   chat: Chat<Card>,
 ): readonly ChatMessage<Card>[] {
   const { messages, sending, failure } = chat;
-  const waiting =
-    sending !== null && stillSending(sending, messages) !== null
-      ? [{ ...askedMessage(sending), sending: true }]
-      : [];
+  const waiting = stillSending(sending, messages).map((item) => ({
+    ...askedMessage(item),
+    sending: true,
+  }));
   return [...messages, ...waiting, ...(failure === null ? [] : [failure])];
 }

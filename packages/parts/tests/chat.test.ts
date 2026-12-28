@@ -55,7 +55,7 @@ test("a new chat is empty, and a saved one keeps its session and title", () => {
     step: null,
     title: "New chat",
     messages: [],
-    sending: null,
+    sending: [],
     failure: null,
   };
   expect(newChat("chat-1"), rerun).toEqual(empty);
@@ -148,7 +148,7 @@ describe("a sent question shows at once and gives way to the saved one", () => {
 
   test("it shows after the messages already there, marked as sending", () => {
     expect(
-      threadMessages(chatWith({ messages: [asked], sending: sentMessage })),
+      threadMessages(chatWith({ messages: [asked], sending: [sentMessage] })),
       rerun,
     ).toEqual([asked, optimistic]);
   });
@@ -156,7 +156,7 @@ describe("a sent question shows at once and gives way to the saved one", () => {
   test("once the saved question arrives it is shown once", () => {
     const matched: Message = { ...asked, sentId: "s" };
     expect(
-      threadMessages(chatWith({ messages: [matched], sending: sentMessage })),
+      threadMessages(chatWith({ messages: [matched], sending: [sentMessage] })),
       rerun,
     ).toEqual([matched]);
   });
@@ -165,7 +165,7 @@ describe("a sent question shows at once and gives way to the saved one", () => {
     const answer = { card: "b-2", choice: "fern" };
     expect(
       threadMessages(
-        chatWith({ sending: { ...sentMessage, picture: seeds, answer } }),
+        chatWith({ sending: [{ ...sentMessage, picture: seeds, answer }] }),
       ),
       rerun,
     ).toEqual([
@@ -180,7 +180,7 @@ describe("a sent question shows at once and gives way to the saved one", () => {
   test("a picture without words shows only the picture", () => {
     expect(
       threadMessages(
-        chatWith({ sending: { ...sentMessage, text: "", picture: seeds } }),
+        chatWith({ sending: [{ ...sentMessage, text: "", picture: seeds }] }),
       ),
       rerun,
     ).toEqual([

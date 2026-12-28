@@ -48,7 +48,7 @@ export function gardenChat(
     step,
     title: "Gardens",
     messages,
-    sending: null,
+    sending: [],
     failure: null,
   };
 }

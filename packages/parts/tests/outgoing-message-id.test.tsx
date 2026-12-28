@@ -222,3 +222,272 @@ describe("every interleaving of two devices and first snapshot", () => {
     }
   });
 });
+
+type TwoSendEvent =
+  | "first"
+  | "firstAsked"
+  | "firstReplied"
+  | "firstSent"
+  | "secondSend"
+  | "secondAsked"
+  | "secondReplied"
+  | "secondSent";
+
+const firstReply = "Ferns like shade.";
+const secondReply = "Mint likes sun.";
+
+const twoSendRequires: Readonly<Partial<Record<TwoSendEvent, TwoSendEvent>>> = {
+  firstReplied: "firstAsked",
+  secondSend: "firstSent",
+  secondSent: "secondSend",
+  secondAsked: "secondSend",
+  secondReplied: "secondAsked",
+};
+
+function canFollow(
+  next: TwoSendEvent,
+  prefix: readonly TwoSendEvent[],
+): boolean {
+  const needed = twoSendRequires[next];
+  return needed === undefined || prefix.includes(needed);
+}
+
+function generateTwoSendOrders(
+  remaining: readonly TwoSendEvent[],
+  prefix: readonly TwoSendEvent[] = [],
+): readonly (readonly TwoSendEvent[])[] {
+  if (remaining.length === 0) return [prefix];
+  return remaining.flatMap((next, index) =>
+    canFollow(next, prefix)
+      ? generateTwoSendOrders(
+          remaining.filter((_, pos) => pos !== index),
+          [...prefix, next],
+        )
+      : [],
+  );
+}
+
+const twoSendOrders = generateTwoSendOrders([
+  "first",
+  "firstAsked",
+  "firstReplied",
+  "firstSent",
+  "secondSend",
+  "secondAsked",
+  "secondReplied",
+  "secondSent",
+]);
+
+async function runTwoSendOrder(
+  firstText: string,
+  secondText: string,
+  order: readonly TwoSendEvent[],
+): Promise<{
+  readonly firstId: string;
+  readonly secondId: string;
+  readonly beforeSecond: readonly (readonly ChatMessage<SeedCard>[])[];
+  readonly fromSecond: readonly (readonly ChatMessage<SeedCard>[])[];
+  readonly lastWorking: boolean;
+  readonly spoken: readonly string[];
+}> {
+  let firstId = "";
+  let secondId = "";
+  let streamStarted = false;
+  const serverMessages: ChatMessage<SeedCard>[] = [...history];
+  let firstPending = false;
+  let secondPending = false;
+  let latest: ChatSnapshot<SeedCard> | null = null;
+  const waiting = new Set<() => void>();
+  const firstAnswer = Promise.withResolvers<void>();
+  const secondAnswer = Promise.withResolvers<void>();
+
+  const emit = () => {
+    if (!streamStarted) return;
+    const state = firstPending || secondPending ? "working" : "idle";
+    latest = snapshot(state, [...serverMessages]);
+    for (const wake of waiting) wake();
+    waiting.clear();
+  };
+
+  const connection: ChatConnection<SeedCard> = {
+    listChats: () => Promise.resolve([{ session: saved, title: "Beds" }]),
+    startChat: () => Promise.reject(new Error("No chat was to be started.")),
+    sendMessage: (_session, message) => {
+      if (firstId.length === 0) {
+        firstId = message.id;
+        return firstAnswer.promise;
+      }
+      secondId = message.id;
+      return secondAnswer.promise;
+    },
+    followChat: async function* (_, signal) {
+      let given: ChatSnapshot<SeedCard> | null = null;
+      while (!signal.aborted) {
+        if (latest !== null && latest !== given) {
+          given = latest;
+          yield given;
+        } else {
+          await new Promise<void>((settle) => {
+            waiting.add(settle);
+            signal.addEventListener("abort", () => settle(), { once: true });
+          });
+        }
+      }
+    },
+  };
+
+  const clock = testClock();
+  const drawn: ChatState<SeedCard>[] = [];
+  const spoken: string[] = [];
+  function Probe() {
+    const chat = useChat(connection, { clock, open: saved });
+    const heard = useAnnouncement(chat.active, chat.working, null);
+    drawn.push(chat);
+    if (heard.length > 0 && spoken.at(-1) !== heard) spoken.push(heard);
+    return null;
+  }
+
+  jest.useFakeTimers();
+  const pass = () =>
+    page.settle(() => {
+      jest.advanceTimersByTime(silence);
+    });
+  try {
+    await page.draw(<Probe />);
+    const fromFirst = drawn.length;
+    await page.settle(() => {
+      void drawn.at(-1)?.send({ text: firstText });
+    });
+    await pass();
+    let fromSecond = drawn.length;
+    for (const event of order) {
+      if (event === "secondSend") {
+        fromSecond = drawn.length;
+      }
+      await page.settle(() => {
+        if (event === "first") {
+          streamStarted = true;
+          emit();
+        } else if (event === "firstAsked") {
+          firstPending = true;
+          serverMessages.push({
+            ...asked("q-own-1", firstText),
+            sentId: firstId,
+          });
+          emit();
+        } else if (event === "firstReplied") {
+          firstPending = false;
+          serverMessages.push(reply("r-own-1", words("w-own-1", firstReply)));
+          emit();
+        } else if (event === "firstSent") {
+          firstAnswer.resolve();
+        } else if (event === "secondSend") {
+          void drawn.at(-1)?.send({ text: secondText });
+        } else if (event === "secondAsked") {
+          secondPending = true;
+          serverMessages.push({
+            ...asked("q-own-2", secondText),
+            sentId: secondId,
+          });
+          emit();
+        } else if (event === "secondReplied") {
+          secondPending = false;
+          serverMessages.push(reply("r-own-2", words("w-own-2", secondReply)));
+          emit();
+        } else {
+          secondAnswer.resolve();
+        }
+      });
+      await pass();
+    }
+    return {
+      firstId,
+      secondId,
+      beforeSecond: drawn
+        .slice(fromFirst, fromSecond)
+        .map(({ active }) => active.messages),
+      fromSecond: drawn.slice(fromSecond).map(({ active }) => active.messages),
+      lastWorking: drawn.at(-1)?.working ?? true,
+      spoken,
+    };
+  } finally {
+    jest.useRealTimers();
+    await page.clear();
+  }
+}
+
+describe("every interleaving of two own sends and first snapshot", () => {
+  test("there are 504 valid orders of the eight events", () => {
+    expect(twoSendOrders.length, rerun).toBe(504);
+  });
+
+  test.each([
+    ["different words", "What likes shade?", "What likes sun?"],
+    ["equal words", "Question 11?", "Question 11?"],
+  ])(
+    "all 504 orders keep both sends visible once and speak both replies with %s",
+    async (_label, firstText, secondText) => {
+      for (const order of twoSendOrders) {
+        const {
+          firstId,
+          secondId,
+          beforeSecond,
+          fromSecond,
+          lastWorking,
+          spoken,
+        } = await runTwoSendOrder(firstText, secondText, order);
+        const why = `${firstText} / ${secondText} | ${order.join(" -> ")}. ${rerun}`;
+        const countFor = (
+          thread: readonly ChatMessage<SeedCard>[],
+          id: string,
+        ) =>
+          thread.filter(
+            (message) =>
+              message.kind === "asked" &&
+              (message.id === id || message.sentId === id),
+          ).length;
+
+        expect(
+          beforeSecond.map((thread) => countFor(thread, firstId)),
+          why,
+        ).toEqual(beforeSecond.map(() => 1));
+        expect(
+          fromSecond.map((thread) => [
+            countFor(thread, firstId),
+            countFor(thread, secondId),
+          ]),
+          why,
+        ).toEqual(fromSecond.map(() => [1, 1]));
+
+        for (const thread of fromSecond) {
+          const waitingIds = thread
+            .filter((message) => message.kind === "asked" && message.sending)
+            .map((message) => message.id);
+          if (waitingIds.length === 2) {
+            expect(waitingIds, why).toEqual([firstId, secondId]);
+          }
+          const firstWaiting = thread.findIndex(
+            (message) => message.kind === "asked" && message.sending,
+          );
+          if (firstWaiting >= 0) {
+            const afterWaiting = thread.slice(firstWaiting);
+            expect(
+              afterWaiting.every(
+                (message) => message.kind === "asked" && message.sending,
+              ),
+              why,
+            ).toBe(true);
+          }
+        }
+
+        expect(lastWorking, why).toBe(false);
+        expect(fromSecond.at(-1)?.length, why).toBe(history.length + 4);
+
+        const said = spoken.join(" ");
+        expect(said, why).not.toContain("Old words.");
+        expect(said.split(firstReply).length - 1, why).toBe(1);
+        expect(said.split(secondReply).length - 1, why).toBe(1);
+      }
+    },
+  );
+});
