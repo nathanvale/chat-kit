@@ -41,10 +41,12 @@ export type ChatView<Card> = {
   readonly working: boolean;
 };
 
+export type SendResult = "sent" | "failed" | "refused";
+
 export type ChatActions<Card> = {
   readonly startNew: () => void;
   readonly openChat: (chat: Chat<Card>) => void;
-  readonly send: (message: OutgoingMessage) => Promise<boolean>;
+  readonly send: (message: OutgoingMessage) => Promise<SendResult>;
 };
 
 type ChatStore<Card> = {
@@ -232,10 +234,10 @@ export function chatStore<Card>(
     });
   }
 
-  async function send(message: OutgoingMessage): Promise<boolean> {
+  async function send(message: OutgoingMessage): Promise<SendResult> {
     const text = message.text.trim();
     const empty = text.length === 0 && message.picture === undefined;
-    if (empty || stored.busy) return true;
+    if (empty || stored.busy) return "refused";
     const outgoing = { ...message, text };
     const { id, session: known, messages } = activeChat(stored);
     const loaded =
@@ -260,10 +262,10 @@ export function chatStore<Card>(
       }
       await connection.sendMessage(session, outgoing);
       sent(session);
-      return true;
+      return "sent";
     } catch (error) {
       failed(id, session, String(error));
-      return false;
+      return "failed";
     }
   }
 

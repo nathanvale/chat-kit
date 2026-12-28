@@ -15,6 +15,7 @@ import {
   type FakeConnection,
   type FakeConnectionOptions,
   fakeConnection,
+  type SendResult,
   useChat,
 } from "../src";
 import { browserPage } from "./support/browser-page";
@@ -89,7 +90,7 @@ function sending(
   shown: Shown,
   message: Parameters<ChatState<PlantCard>["send"]>[0],
 ) {
-  const answers: boolean[] = [];
+  const answers: SendResult[] = [];
   return {
     answers,
     asked: page.settle(() => {
@@ -104,7 +105,7 @@ function sending(
 async function send(
   shown: Shown,
   message: Parameters<ChatState<PlantCard>["send"]>[0],
-): Promise<readonly boolean[]> {
+): Promise<readonly SendResult[]> {
   const { answers, asked } = sending(shown, message);
   await asked;
   await shown.pass(2 * pace);
@@ -176,7 +177,7 @@ describe("sending the first message of a new chat", () => {
       [false, true, "chat-1", "working", [asks, "Ferns and moss."]],
       [false, false, "chat-1", "idle", [asks, "Ferns and moss."]],
     ]);
-    expect(answers, rerun).toEqual([true]);
+    expect(answers, rerun).toEqual(["sent"]);
     expect(listOf(shown.now()), rerun).toEqual([asks]);
   });
 
@@ -188,7 +189,7 @@ describe("sending the first message of a new chat", () => {
 
   test("nothing to send changes nothing", async () => {
     const shown = await openChat({ replies: [ferns] });
-    expect(await send(shown, { text: "   " }), rerun).toEqual([true]);
+    expect(await send(shown, { text: "   " }), rerun).toEqual(["refused"]);
     expect(threadOf(shown.now()), rerun).toEqual([]);
   });
 
@@ -207,7 +208,7 @@ describe("a failed send can be tried again", () => {
   test("when the chat could not start, the problem shows in a new chat", async () => {
     const shown = await openChat({ replies: [ferns] });
     shown.connection.goOffline();
-    expect(await send(shown, { text: "Shade?" }), rerun).toEqual([false]);
+    expect(await send(shown, { text: "Shade?" }), rerun).toEqual(["failed"]);
     expect(shown.now(), rerun).toMatchObject({
       busy: false,
       working: false,
@@ -216,7 +217,7 @@ describe("a failed send can be tried again", () => {
     expect(threadOf(shown.now()), rerun).toEqual(["You are offline."]);
 
     shown.connection.goOnline();
-    expect(await send(shown, { text: "Shade?" }), rerun).toEqual([true]);
+    expect(await send(shown, { text: "Shade?" }), rerun).toEqual(["sent"]);
     await shown.pass(200);
     expect(threadOf(shown.now()), rerun).toEqual(["Shade?", "Ferns and moss."]);
   });
@@ -224,12 +225,12 @@ describe("a failed send can be tried again", () => {
   test("when only the message failed, the same chat is used again", async () => {
     const shown = await openChat({ replies: [ferns] });
     shown.connection.failNext();
-    expect(await send(shown, { text: "Shade?" }), rerun).toEqual([false]);
+    expect(await send(shown, { text: "Shade?" }), rerun).toEqual(["failed"]);
     await shown.pass(reconnect);
     expect(shown.now().active.session, rerun).toBe("chat-1");
     expect(threadOf(shown.now()), rerun).toEqual(["The message was not sent."]);
 
-    expect(await send(shown, { text: "Shade?" }), rerun).toEqual([true]);
+    expect(await send(shown, { text: "Shade?" }), rerun).toEqual(["sent"]);
     await shown.pass(200);
     expect(shown.now().active.session, rerun).toBe("chat-1");
     expect(threadOf(shown.now()), rerun).toEqual(["Shade?", "Ferns and moss."]);
@@ -400,7 +401,7 @@ describe("a picture", () => {
     const { answers, asked } = sending(shown, { text: "Seeds", picture });
     await asked;
     const srcs = shown.history.flatMap((chat) => pictureIn(chat)?.src ?? []);
-    expect(answers, rerun).toEqual([false]);
+    expect(answers, rerun).toEqual(["failed"]);
     expect(pictureIn(shown.now()), rerun).toBeUndefined();
     expect(srcs.length, rerun).toBeGreaterThan(0);
     expect(srcs.map(resolveObjectURL), rerun).toEqual(
@@ -409,7 +410,7 @@ describe("a picture", () => {
 
     shown.connection.goOnline();
     expect(await send(shown, { text: "Seeds", picture }), rerun).toEqual([
-      true,
+      "sent",
     ]);
     await shown.pass(200);
     expect(pictureIn(shown.now())?.src, rerun).toBe(

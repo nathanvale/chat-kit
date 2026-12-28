@@ -1,4 +1,5 @@
 import type { CardAnswer } from "./chat";
+import type { SendResult } from "./chat-store";
 import type { OutgoingMessage } from "./connection";
 import {
   heldPicture,
@@ -22,6 +23,7 @@ type WrittenMessage = {
 type FailedMessage = WrittenMessage & { readonly failed: FailedSend };
 
 export type LeavingMessage = {
+  readonly from: "box" | "asked";
   readonly written: FailedMessage;
   readonly outgoing: OutgoingMessage;
 };
@@ -41,7 +43,7 @@ type OutgoingStore = {
   readonly write: (text: string) => void;
   readonly takeWritten: () => LeavingMessage | null;
   readonly takeAsked: (text: string, answer?: CardAnswer) => LeavingMessage;
-  readonly ended: (message: LeavingMessage, sent: boolean) => void;
+  readonly ended: (message: LeavingMessage, result: SendResult) => void;
   readonly release: () => void;
 };
 
@@ -146,6 +148,7 @@ export const outgoingStore = (
     show(emptyMessage());
     const failed = leaving.failed ?? { chat, turn: (turns += 1) };
     return {
+      from: "box",
       written: { ...leaving, failed },
       outgoing: {
         text: leaving.text,
@@ -172,6 +175,7 @@ export const outgoingStore = (
     const answered = outgoingAnswer(answer);
     const failed = { chat, turn: (turns += 1), ...answered };
     return {
+      from: "asked",
       written: { ...emptyMessage(), text, failed },
       outgoing: { text, ...answered },
     };
@@ -194,9 +198,10 @@ export const outgoingStore = (
     },
     takeWritten,
     takeAsked,
-    ended: ({ written }, sent) => {
-      if (sent) letGo(written);
-      else {
+    ended: ({ from, written }, result) => {
+      if (result === "sent" || (result === "refused" && from === "asked")) {
+        letGo(written);
+      } else {
         written.pictures.actions.putBack();
         keep(written);
       }

@@ -38,6 +38,7 @@ export type {
   PictureIntakeState,
   PictureRefusal,
 } from "./behaviour/picture-store";
+export type { SendResult } from "./behaviour/chat-store";
 export { type ChatState, useChat } from "./behaviour/use-chat";
 export { useHeldControls } from "./behaviour/press";
 export {
