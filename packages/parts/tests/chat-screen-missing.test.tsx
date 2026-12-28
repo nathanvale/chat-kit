@@ -20,6 +20,7 @@ import {
   type SeedCard,
   words,
 } from "./support/chat-messages";
+import { testClock } from "./support/test-clock";
 
 const rerun =
   "rerun: bun run --cwd packages/parts test chat-screen-missing.test.tsx";
@@ -138,6 +139,45 @@ describe("a missing chat in the chat screen and thread", () => {
     );
     const status = page.window.document.querySelector('p[role="status"]');
     expect(status?.textContent, rerun).toBe("This chat can't be found.");
+  });
+
+  test(`B8: sending into a missing chat fails and returns the message to the box (${rerun})`, async () => {
+    const clock = testClock();
+    const connection = fakeConnection<never>({ replies: [], pace: 1, clock });
+    await page.draw(
+      <ChatScreen
+        words={gardenWords}
+        connection={connection}
+        open="gone"
+        drawCard={() => undefined}
+      />,
+    );
+    const box = page.window.document.querySelector("textarea#message-box");
+    const form = box?.closest("form");
+    if (
+      !(box instanceof page.window.HTMLTextAreaElement) ||
+      !(form instanceof page.window.HTMLFormElement)
+    ) {
+      throw new Error(`No message box form drawn. ${rerun}`);
+    }
+    const descriptor = Object.getOwnPropertyDescriptor(
+      page.window.HTMLTextAreaElement.prototype,
+      "value",
+    );
+    await page.settle(() => {
+      descriptor?.set?.call(box, "Try sending anyway");
+      box.dispatchEvent(new page.window.Event("input", { bubbles: true }));
+    });
+    await page.settle(() => {
+      form.dispatchEvent(
+        new page.window.Event("submit", { bubbles: true, cancelable: true }),
+      );
+    });
+    await page.settle(() => clock.advance(10));
+    expect(page.window.document.body.textContent, rerun).toContain(
+      "This chat was not found.",
+    );
+    expect(box.value, rerun).toBe("Try sending anyway");
   });
 
   test(`B7: leaving missing out of Thread changes nothing (${rerun})`, () => {

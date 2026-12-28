@@ -238,6 +238,8 @@ describe("a saved chat with replies and no question", () => {
       ),
     );
     expect(threadBox().textContent, rerun).not.toContain(laterText);
+    expect(threadBox().scrollTop, rerun).toBe(1400);
+    expect(threadBox().dataset.following, rerun).toBe("true");
     expect(
       document.querySelector('.working[data-quiet="true"]') !== null,
       rerun,

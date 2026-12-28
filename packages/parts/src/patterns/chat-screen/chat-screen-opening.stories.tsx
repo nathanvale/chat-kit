@@ -94,6 +94,31 @@ async function expectWelcomeHistoryAtEnd() {
   await expect(fromEnd()).toBeLessThanOrEqual(1);
 }
 
+async function expectKeptPlaceRestoredOnReturn() {
+  await scrollUpTo(300);
+  await expect(
+    screen.getByRole("button", { name: "Jump to the latest message" }),
+  ).toBeVisible();
+  const kept = thread().scrollTop;
+
+  const chats = screen.queryByRole("button", { name: "Chats" });
+  if (chats !== null) await userEvent.click(chats);
+  await userEvent.click(await screen.findByRole("button", { name: "Shade" }));
+  await soon(() =>
+    expect(within(thread()).getByText("Ferns like shade.")).toBeVisible(),
+  );
+
+  const chatsAgain = screen.queryByRole("button", { name: "Chats" });
+  if (chatsAgain !== null) await userEvent.click(chatsAgain);
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Garden notes" }),
+  );
+  await soon(() => expect(thread().scrollTop).toBe(kept));
+  await expect(
+    screen.getByRole("button", { name: "Jump to the latest message" }),
+  ).toBeVisible();
+}
+
 export const ReplyOnlySavedChat: Story = {
   args: { open: "welcome" },
   play: async () => {
@@ -102,29 +127,7 @@ export const ReplyOnlySavedChat: Story = {
       thread().clientHeight + 200,
     );
     await expect(screen.queryByRole("button", { name: /^Jump/ })).toBeNull();
-
-    await scrollUpTo(300);
-    await expect(
-      screen.getByRole("button", { name: "Jump to the latest message" }),
-    ).toBeVisible();
-    const kept = thread().scrollTop;
-
-    const chats = screen.queryByRole("button", { name: "Chats" });
-    if (chats !== null) await userEvent.click(chats);
-    await userEvent.click(await screen.findByRole("button", { name: "Shade" }));
-    await soon(() =>
-      expect(within(thread()).getByText("Ferns like shade.")).toBeVisible(),
-    );
-
-    const chatsAgain = screen.queryByRole("button", { name: "Chats" });
-    if (chatsAgain !== null) await userEvent.click(chatsAgain);
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Garden notes" }),
-    );
-    await soon(() => expect(thread().scrollTop).toBe(kept));
-    await expect(
-      screen.getByRole("button", { name: "Jump to the latest message" }),
-    ).toBeVisible();
+    await expectKeptPlaceRestoredOnReturn();
   },
 };
 
@@ -139,10 +142,7 @@ export const SentBeforeReplyOnlyHistory: Story = {
     );
     historyArrives();
     await expectWelcomeHistoryAtEnd();
-    await scrollUpTo(300);
-    await expect(
-      screen.getByRole("button", { name: "Jump to the latest message" }),
-    ).toBeVisible();
+    await expectKeptPlaceRestoredOnReturn();
     messageArrives();
   },
 };
