@@ -159,6 +159,80 @@ describe("missing chat and reconnects", () => {
     stop();
   });
 
+  test("B2: after missing, following stops even when closing the iterator throws", async () => {
+    const clock = testClock();
+    let calls = 0;
+    const connection: ChatConnection<never> = {
+      listChats: () => Promise.resolve([]),
+      startChat: () => Promise.resolve("beds"),
+      sendMessage: () => Promise.resolve(),
+      followChat: () => {
+        calls += 1;
+        return {
+          [Symbol.asyncIterator]: () => ({
+            next: () =>
+              Promise.resolve({ value: "missing" as const, done: false }),
+            return: () => Promise.reject(new Error("Cleanup failed.")),
+          }),
+        };
+      },
+    };
+    const seen: (ChatSnapshot<never> | "missing")[] = [];
+    const stop = followWhileOpen(connection, clock, "gone", (update) => {
+      seen.push(update);
+    });
+    await page.settle(nothing);
+    expect(calls, rerun).toBe(1);
+    expect(seen, rerun).toEqual(["missing"]);
+    expect(clock.waiting(), rerun).toBe(0);
+
+    await page.settle(() => clock.advance(5000));
+    expect(calls, rerun).toBe(1);
+
+    await page.settle(hideAndRestorePage);
+    await page.settle(() => clock.advance(5000));
+    expect(calls, rerun).toBe(1);
+    stop();
+  });
+
+  test("B2: after missing, following stops even when closing the iterator hangs", async () => {
+    const clock = testClock();
+    const hung = Promise.withResolvers<IteratorResult<"missing">>();
+    let calls = 0;
+    const connection: ChatConnection<never> = {
+      listChats: () => Promise.resolve([]),
+      startChat: () => Promise.resolve("beds"),
+      sendMessage: () => Promise.resolve(),
+      followChat: () => {
+        calls += 1;
+        return {
+          [Symbol.asyncIterator]: () => ({
+            next: () =>
+              Promise.resolve({ value: "missing" as const, done: false }),
+            return: () => hung.promise,
+          }),
+        };
+      },
+    };
+    const seen: (ChatSnapshot<never> | "missing")[] = [];
+    const stop = followWhileOpen(connection, clock, "gone", (update) => {
+      seen.push(update);
+    });
+    await page.settle(nothing);
+    expect(calls, rerun).toBe(1);
+    expect(seen, rerun).toEqual(["missing"]);
+    expect(clock.waiting(), rerun).toBe(0);
+
+    await page.settle(() => clock.advance(5000));
+    expect(calls, rerun).toBe(1);
+
+    await page.settle(hideAndRestorePage);
+    await page.settle(() => clock.advance(5000));
+    expect(calls, rerun).toBe(1);
+    hung.resolve({ value: undefined, done: true });
+    stop();
+  });
+
   test("B3: a drop or clean end still tries again after a second", async () => {
     const clock = testClock();
     const { connection, calls } = scriptedConnection([

@@ -23,13 +23,17 @@ async function followOnce<Card>(
   session: string,
   signal: AbortSignal,
   show: (update: ChatSnapshot<Card> | "missing") => void,
-): Promise<"missing" | "ended"> {
+  onMissing: () => void,
+): Promise<void> {
   for await (const update of connection.followChat(session, signal)) {
-    if (signal.aborted) return "ended";
+    if (signal.aborted) return;
+    if (update === "missing") {
+      onMissing();
+      show(update);
+      return;
+    }
     show(update);
-    if (update === "missing") return "missing";
   }
-  return "ended";
 }
 
 async function follow<Card>(
@@ -41,13 +45,10 @@ async function follow<Card>(
   onMissing: () => void,
 ): Promise<void> {
   while (!signal.aborted) {
-    const [result] = await Promise.allSettled([
-      followOnce(connection, session, signal, show),
+    await Promise.allSettled([
+      followOnce(connection, session, signal, show, onMissing),
     ]);
-    if (result.status === "fulfilled" && result.value === "missing") {
-      onMissing();
-      return;
-    }
+    if (signal.aborted) return;
     await reconnectPause(clock, signal);
   }
 }
