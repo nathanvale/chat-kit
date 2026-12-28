@@ -1,24 +1,22 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { type ChatMessage, Thread } from "../src";
-import { type BrowserPage, browserPage } from "./support/browser-page";
+import {
+  type BrowserPage,
+  browserPage,
+  installScrollSupport,
+  type ScrollPage,
+} from "./support/browser-page";
 import {
   asked,
   gardenChat,
+  gardenWords,
   reply,
   type SeedCard,
   words,
 } from "./support/chat-messages";
 
 const rerun = "rerun: bun run --cwd packages/parts test thread.test.tsx";
-
-const gardenWords = {
-  name: "Garden",
-  greeting: "Hello",
-  placeholder: "Ask",
-  working: "Looking.",
-  footnote: "Check the label.",
-};
 
 const drawnFor = (session: string) =>
   renderToString(
@@ -105,8 +103,7 @@ describe("a saved chat with replies and no question", () => {
   ];
 
   let page: BrowserPage;
-  let observed: Element[];
-  let savedResizeObserver: typeof globalThis.ResizeObserver | undefined;
+  let scroll: ScrollPage;
 
   function sendingAsked(id: string, text: string): ChatMessage<SeedCard> {
     return {
@@ -156,59 +153,11 @@ describe("a saved chat with replies and no question", () => {
 
   beforeEach(async () => {
     page = await browserPage();
-    observed = [];
-    savedResizeObserver = globalThis.ResizeObserver;
-    const FakeResizeObserver = class {
-      observe(target: Element) {
-        observed.push(target);
-      }
-      unobserve() {}
-      disconnect() {}
-    };
-    Object.defineProperty(globalThis, "ResizeObserver", {
-      configurable: true,
-      writable: true,
-      value: FakeResizeObserver,
-    });
-    Object.defineProperty(page.window.document, "elementsFromPoint", {
-      configurable: true,
-      value: () => [],
-    });
-    Object.defineProperty(page.window.HTMLElement.prototype, "scrollHeight", {
-      configurable: true,
-      get() {
-        return 1800;
-      },
-    });
-    Object.defineProperty(page.window.HTMLElement.prototype, "clientHeight", {
-      configurable: true,
-      get() {
-        return 400;
-      },
-    });
-    Object.defineProperty(page.window.HTMLElement.prototype, "scrollTo", {
-      configurable: true,
-      value(this: HTMLElement, options?: ScrollToOptions | number, y?: number) {
-        const top =
-          typeof options === "number" ? (y ?? 0) : (options?.top ?? 0);
-        this.scrollTop = Math.min(
-          top,
-          Math.max(0, this.scrollHeight - this.clientHeight),
-        );
-      },
-    });
+    scroll = installScrollSupport(page);
   });
 
   afterEach(async () => {
-    if (savedResizeObserver === undefined) {
-      Reflect.deleteProperty(globalThis, "ResizeObserver");
-    } else {
-      Object.defineProperty(globalThis, "ResizeObserver", {
-        configurable: true,
-        writable: true,
-        value: savedResizeObserver,
-      });
-    }
+    scroll.restore();
     await page.close();
   });
 
@@ -219,7 +168,7 @@ describe("a saved chat with replies and no question", () => {
     const box = threadBox();
     expect(box.scrollTop, rerun).toBe(1400);
     expect(box.dataset.following, rerun).toBe("true");
-    expect(observed.length, rerun).toBeGreaterThan(0);
+    expect(scroll.observed.length, rerun).toBeGreaterThan(0);
     expect(
       document.querySelector('button[aria-label^="Jump"]') === null,
       rerun,

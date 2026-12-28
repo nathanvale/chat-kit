@@ -16,17 +16,20 @@ import type {
 } from "../src";
 import { browserPage } from "./support/browser-page";
 import {
+  pace,
+  type PlantCard,
+  waitUntilAborted,
+} from "./support/fake-connection";
+import {
   ferns,
   listOf,
   openChat as openChatOn,
-  pace,
-  type PlantCard,
   reconnect,
-  rerun,
-  send as sendOn,
   sending as sendingOn,
+  sendInChat as sendOn,
   type Shown,
   threadOf,
+  useChatRerun as rerun,
 } from "./support/use-chat";
 
 let page: Awaited<ReturnType<typeof browserPage>>;
@@ -460,11 +463,7 @@ describe("a missing chat", () => {
             return;
           }
           yield snapshot;
-          await new Promise<void>((settle) => {
-            if (signal.aborted) settle();
-            else
-              signal.addEventListener("abort", () => settle(), { once: true });
-          });
+          await waitUntilAborted(signal);
         },
       }),
     );

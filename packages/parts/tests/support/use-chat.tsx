@@ -9,9 +9,9 @@ import {
   useChat,
 } from "../../src";
 import type { BrowserPage } from "./browser-page";
+import { pace, type PlantCard } from "./fake-connection";
 import { type TestClock, testClock } from "./test-clock";
 
-export type PlantCard = { readonly plant: string };
 export type Shown = {
   readonly clock: TestClock;
   readonly connection: FakeConnection<PlantCard>;
@@ -20,9 +20,8 @@ export type Shown = {
   readonly pass: (milliseconds: number) => Promise<void>;
 };
 
-export const rerun =
+export const useChatRerun =
   "rerun: bun run --cwd packages/parts test use-chat.test.tsx";
-export const pace = 10;
 export const reconnect = 1000;
 export const ferns = [
   { kind: "words", text: ["Ferns ", "and moss."] },
@@ -54,7 +53,9 @@ export async function openChat(
   );
   const now = () => {
     const last = history.at(-1);
-    if (last === undefined) throw new Error(`Nothing was drawn. ${rerun}`);
+    if (last === undefined) {
+      throw new Error(`Nothing was drawn. ${useChatRerun}`);
+    }
     return last;
   };
   const pass = async (milliseconds: number) => {
@@ -95,7 +96,7 @@ export function sending(
   };
 }
 
-export async function send(
+export async function sendInChat(
   page: BrowserPage,
   shown: Shown,
   message: Parameters<ChatState<PlantCard>["send"]>[0],

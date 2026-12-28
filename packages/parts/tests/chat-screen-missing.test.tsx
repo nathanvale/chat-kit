@@ -7,9 +7,15 @@ import {
   fakeConnection,
   Thread,
 } from "../src";
-import { type BrowserPage, browserPage } from "./support/browser-page";
+import {
+  type BrowserPage,
+  browserPage,
+  installScrollSupport,
+  type ScrollPage,
+} from "./support/browser-page";
 import {
   gardenChat,
+  gardenWords,
   reply,
   type SeedCard,
   words,
@@ -18,46 +24,17 @@ import {
 const rerun =
   "rerun: bun run --cwd packages/parts test chat-screen-missing.test.tsx";
 
-const gardenWords = {
-  name: "Garden helper",
-  greeting: "Hello",
-  placeholder: "Ask about plants",
-  working: "Having a look.",
-  footnote: "Check the label.",
-};
-
 describe("a missing chat in the chat screen and thread", () => {
   let page: BrowserPage;
-  let savedResizeObserver: typeof globalThis.ResizeObserver | undefined;
+  let scroll: ScrollPage;
 
   beforeEach(async () => {
     page = await browserPage();
-    savedResizeObserver = globalThis.ResizeObserver;
-    Object.defineProperty(globalThis, "ResizeObserver", {
-      configurable: true,
-      writable: true,
-      value: class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      },
-    });
-    Object.defineProperty(page.window.HTMLElement.prototype, "scrollTo", {
-      configurable: true,
-      value() {},
-    });
+    scroll = installScrollSupport(page);
   });
 
   afterEach(async () => {
-    if (savedResizeObserver === undefined) {
-      Reflect.deleteProperty(globalThis, "ResizeObserver");
-    } else {
-      Object.defineProperty(globalThis, "ResizeObserver", {
-        configurable: true,
-        writable: true,
-        value: savedResizeObserver,
-      });
-    }
+    scroll.restore();
     await page.close();
   });
 

@@ -3,6 +3,7 @@ import { type ChatConnection, type ChatSnapshot, fakeConnection } from "../src";
 import { followWhileOpen, keepListed } from "../src/behaviour/chat-follow";
 import { browserClock } from "../src/behaviour/clock";
 import { browserPage } from "./support/browser-page";
+import { waitUntilAborted } from "./support/fake-connection";
 import { testClock } from "./support/test-clock";
 
 const rerun = "rerun: bun run --cwd packages/parts test chat-follow.test.ts";
@@ -124,10 +125,7 @@ describe("missing chat and reconnects", () => {
             return;
           }
         }
-        await new Promise<void>((settle) => {
-          if (signal.aborted) settle();
-          else signal.addEventListener("abort", () => settle(), { once: true });
-        });
+        await waitUntilAborted(signal);
       },
     };
     return { connection, calls: () => calls };

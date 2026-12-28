@@ -54,6 +54,13 @@ export function follow(
   return snapshots[Symbol.asyncIterator]();
 }
 
+export function waitUntilAborted(signal: AbortSignal): Promise<void> {
+  return new Promise<void>((settle) => {
+    if (signal.aborted) settle();
+    else signal.addEventListener("abort", () => settle(), { once: true });
+  });
+}
+
 export async function snapshotOf(
   { connection }: Fixture,
   session: string,
