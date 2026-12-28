@@ -213,7 +213,7 @@ export function useStreamTiming<Card>(
       pace.current = null;
       return;
     }
-    let cancel = () => {};
+    let cancel: () => void;
     let lastShown = streamView(
       latest.current,
       pace.current?.shown ?? 0,
