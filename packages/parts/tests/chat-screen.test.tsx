@@ -21,7 +21,7 @@ import {
 const rerun = "rerun: bun run --cwd packages/parts test chat-screen.test.tsx";
 const retryNotice = "This message didn't send. Press Send to try again.";
 
-function writeInBox(page: BrowserPage, value: string): HTMLTextAreaElement {
+function writeInBox(page: BrowserPage, value: string): void {
   const box = page.window.document.querySelector("textarea#message-box");
   if (!(box instanceof page.window.HTMLTextAreaElement)) {
     throw new Error(`No message box drawn. ${rerun}`);
@@ -32,7 +32,6 @@ function writeInBox(page: BrowserPage, value: string): HTMLTextAreaElement {
   );
   descriptor?.set?.call(box, value);
   box.dispatchEvent(new page.window.Event("input", { bubbles: true }));
-  return box;
 }
 
 function submitBox(page: BrowserPage): void {
