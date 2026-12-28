@@ -75,6 +75,7 @@ export const outgoingStore = (
   const listeners = new Set<() => void>();
   const live = new Set<PictureStore>();
   const kept = new Map<string, readonly FailedMessage[]>();
+  const held = new Map<number, readonly FailedMessage[]>();
   let chat = firstChat;
   let turns = 0;
   let returns = 0;
@@ -119,12 +120,12 @@ export const outgoingStore = (
     );
   }
 
-  function comeBack(): void {
+  function comeBack(countReturn = true): void {
     const [oldest, ...later] = kept.get(chat) ?? [];
     if (oldest === undefined || !isEmpty(box)) return;
     kept.set(chat, later);
     const before = box;
-    returns += 1;
+    if (countReturn) returns += 1;
     show(oldest);
     letGo(before);
   }
@@ -158,22 +159,41 @@ export const outgoingStore = (
     };
   }
 
-  function replaceAnswer({ card }: CardAnswer): void {
-    const replaced = (message: WrittenMessage) =>
-      message.failed?.answer?.card === card && !hasPicture(message);
+  const matchesCard = (card: string) => (message: WrittenMessage) =>
+    message.failed?.answer?.card === card && !hasPicture(message);
+
+  function holdAnswer(turn: number, { card }: CardAnswer): void {
+    const replaced = matchesCard(card);
     const here = kept.get(chat) ?? [];
+    const parked = here.filter(replaced);
     kept.set(
       chat,
       here.filter((message) => !replaced(message)),
     );
+    const { failed } = box;
+    if (failed !== null && replaced(box)) {
+      parked.push({ ...box, failed });
+      show(emptyMessage());
+    }
+    if (parked.length > 0) held.set(turn, parked);
+  }
+
+  function dropAnswer(targetChat: string, { card }: CardAnswer): void {
+    const replaced = matchesCard(card);
+    const here = kept.get(targetChat) ?? [];
+    kept.set(
+      targetChat,
+      here.filter((message) => !replaced(message)),
+    );
     here.filter(replaced).forEach(letGo);
-    if (replaced(box)) show({ ...box, text: "" });
+    if (chat === targetChat && replaced(box)) show({ ...box, text: "" });
   }
 
   function takeAsked(text: string, answer?: CardAnswer): LeavingMessage {
-    if (answer !== undefined) replaceAnswer(answer);
+    const turn = (turns += 1);
+    if (answer !== undefined) holdAnswer(turn, answer);
     const answered = outgoingAnswer(answer);
-    const failed = { chat, turn: (turns += 1), ...answered };
+    const failed = { chat, turn, ...answered };
     return {
       from: "asked",
       written: { ...emptyMessage(), text, failed },
@@ -199,7 +219,19 @@ export const outgoingStore = (
     takeWritten,
     takeAsked,
     ended: ({ from, written }, result) => {
-      if (result === "sent" || (result === "refused" && from === "asked")) {
+      const parked = held.get(written.failed.turn) ?? [];
+      held.delete(written.failed.turn);
+      if (result === "refused" && from === "asked") {
+        letGo(written);
+        for (const older of parked) keep(older);
+        comeBack(false);
+        return;
+      }
+      for (const older of parked) letGo(older);
+      if (from === "asked" && written.failed.answer !== undefined) {
+        dropAnswer(written.failed.chat, written.failed.answer);
+      }
+      if (result === "sent") {
         letGo(written);
       } else {
         written.pictures.actions.putBack();
@@ -211,6 +243,7 @@ export const outgoingStore = (
       for (const pictures of live) pictures.release();
       live.clear();
       kept.clear();
+      held.clear();
       show(emptyMessage());
     },
   };

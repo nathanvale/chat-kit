@@ -77,8 +77,16 @@ async function openScreen(
   return { base, now, pass };
 }
 
+const viewSnapshot = (chat: ChatState<PlantCard>) => ({
+  chats: chat.chats,
+  active: chat.active,
+  loading: chat.loading,
+  busy: chat.busy,
+  working: chat.working,
+});
+
 describe("send returns sent, failed or refused", () => {
-  test("empty message is refused and changes nothing", async () => {
+  test("empty message is refused and changes nothing in the view", async () => {
     const sent: unknown[] = [];
     const shown = await openScreen((connection) => ({
       ...connection,
@@ -87,6 +95,7 @@ describe("send returns sent, failed or refused", () => {
         return connection.sendMessage(session, message);
       },
     }));
+    const before = viewSnapshot(shown.now());
     const results: SendResult[] = [];
     await page.settle(() => {
       void shown
@@ -96,7 +105,26 @@ describe("send returns sent, failed or refused", () => {
     });
     expect(results, rerun).toEqual(["refused"]);
     expect(sent, rerun).toEqual([]);
-    expect(shown.now().active.messages, rerun).toEqual([]);
+    expect(viewSnapshot(shown.now()), rerun).toEqual(before);
+  });
+
+  test("busy refusal changes nothing in the view", async () => {
+    const shown = await openScreen();
+    await page.settle(() => {
+      void shown.now().send({ text: "What likes shade?" });
+    });
+    expect(shown.now().busy, rerun).toBe(true);
+    const before = viewSnapshot(shown.now());
+    const results: SendResult[] = [];
+    await page.settle(() => {
+      void shown
+        .now()
+        .send({ text: "Different title?" })
+        .then((result) => results.push(result));
+    });
+    expect(results, rerun).toEqual(["refused"]);
+    expect(viewSnapshot(shown.now()), rerun).toEqual(before);
+    await shown.pass(4 * pace);
   });
 
   test("successful send returns sent and failed send returns failed", async () => {
@@ -219,5 +247,196 @@ describe("Chat screen handles refused sends", () => {
     expect(shown.now().box.text, rerun).toBe("");
     expect(shown.now().box.notice, rerun).toBeNull();
     expect(shown.now().active.failure, rerun).toBeNull();
+  });
+});
+
+describe("a refused card answer keeps an earlier failed answer", () => {
+  const newStore = () =>
+    outgoingStore(
+      () =>
+        pictureStore({
+          shrink: (file) => Promise.resolve({ file, width: 40, height: 30 }),
+          clipboard: () => null,
+          previews: {
+            createObjectURL: () => "blob:leaf",
+            revokeObjectURL: () => undefined,
+          },
+        }),
+      "beds",
+    );
+
+  test("store: refused restores the older failed answer in the box with no trace, while hiding it in flight", () => {
+    const store = newStore();
+    store.ended(
+      store.takeAsked("Ferns please", { card: "ideas", choice: "fern" }),
+      "failed",
+    );
+    const before = store.read();
+    expect(before.text, rerun).toBe("Ferns please");
+    expect(before.failed, rerun).toBe(true);
+
+    const leaving = store.takeAsked("Mint please", {
+      card: "ideas",
+      choice: "mint",
+    });
+    expect(store.read().text, rerun).toBe("");
+    expect(store.read().failed, rerun).toBe(false);
+
+    store.ended(leaving, "refused");
+    expect(store.read().text, rerun).toBe("Ferns please");
+    expect(store.read().failed, rerun).toBe(true);
+    expect(store.read().returns, rerun).toBe(before.returns);
+
+    const retried = store.takeWritten();
+    expect(retried?.outgoing, rerun).toEqual({
+      text: "Ferns please",
+      answer: { card: "ideas", choice: "fern" },
+    });
+    store.release();
+  });
+
+  test("store: sent drops the older answer and failed replaces it with only the newer one", () => {
+    const sentStore = newStore();
+    sentStore.ended(
+      sentStore.takeAsked("Ferns please", { card: "ideas", choice: "fern" }),
+      "failed",
+    );
+    const sentLeaving = sentStore.takeAsked("Mint please", {
+      card: "ideas",
+      choice: "mint",
+    });
+    expect(sentStore.read().text, rerun).toBe("");
+    sentStore.ended(sentLeaving, "sent");
+    expect(sentStore.read().text, rerun).toBe("");
+    expect(sentStore.read().failed, rerun).toBe(false);
+    sentStore.release();
+
+    const failedStore = newStore();
+    failedStore.ended(
+      failedStore.takeAsked("Ferns please", { card: "ideas", choice: "fern" }),
+      "failed",
+    );
+    const failedLeaving = failedStore.takeAsked("Mint please", {
+      card: "ideas",
+      choice: "mint",
+    });
+    failedStore.ended(failedLeaving, "failed");
+    expect(failedStore.read().text, rerun).toBe("Mint please");
+    const retried = failedStore.takeWritten();
+    expect(retried?.outgoing, rerun).toEqual({
+      text: "Mint please",
+      answer: { card: "ideas", choice: "mint" },
+    });
+    if (retried !== null) failedStore.ended(retried, "sent");
+    expect(failedStore.read().text, rerun).toBe("");
+    failedStore.release();
+  });
+
+  test("store: switching chats and typing while in flight never lose, duplicate or overwrite words", () => {
+    const store = newStore();
+    store.ended(
+      store.takeAsked("Ferns please", { card: "ideas", choice: "fern" }),
+      "failed",
+    );
+    const leaving = store.takeAsked("Mint please", {
+      card: "ideas",
+      choice: "mint",
+    });
+    store.opened("pots");
+    store.opened("beds");
+    expect(store.read().text, rerun).toBe("");
+
+    store.write("Half a thought");
+    store.ended(leaving, "refused");
+    expect(store.read().text, rerun).toBe("Half a thought");
+    expect(store.read().failed, rerun).toBe(false);
+
+    const written = store.takeWritten();
+    if (written === null) throw new Error(`Expected typed message. ${rerun}`);
+    store.ended(written, "sent");
+    expect(store.read().text, rerun).toBe("Ferns please");
+    expect(store.read().failed, rerun).toBe(true);
+
+    const restored = store.takeWritten();
+    if (restored === null) throw new Error(`Expected older answer. ${rerun}`);
+    store.ended(restored, "sent");
+    expect(store.read().text, rerun).toBe("");
+    store.release();
+  });
+
+  test("store: refusing while on another chat keeps the older answer for its own chat", () => {
+    const store = newStore();
+    store.ended(
+      store.takeAsked("Ferns please", { card: "ideas", choice: "fern" }),
+      "failed",
+    );
+    const leaving = store.takeAsked("Mint please", {
+      card: "ideas",
+      choice: "mint",
+    });
+    store.opened("pots");
+    store.ended(leaving, "refused");
+    expect(store.read().text, rerun).toBe("");
+
+    store.opened("beds");
+    expect(store.read().text, rerun).toBe("Ferns please");
+    expect(store.read().failed, rerun).toBe(true);
+    store.release();
+  });
+
+  test("useOutgoingMessage: a late refused card answer leaves an earlier failed answer whole", async () => {
+    const delivered: string[] = [];
+    const shown = await openScreen((connection) => ({
+      ...connection,
+      sendMessage: (session, message) => {
+        delivered.push(message.text);
+        return connection.sendMessage(session, message);
+      },
+    }));
+    shown.base.failNext();
+    await page.settle(() => {
+      shown.now().box.ask("Ferns please", { card: "ideas", choice: "fern" });
+    });
+    await shown.pass(6 * pace);
+    expect(shown.now().box.text, rerun).toBe("Ferns please");
+
+    const heldAsk = shown.now().box.ask;
+    await page.settle(() => {
+      shown.now().box.ask("What likes shade?");
+    });
+    await page.settle(() => {
+      heldAsk("Mint please", { card: "ideas", choice: "mint" });
+    });
+    await shown.pass(8 * pace);
+
+    expect(shown.now().box.text, rerun).toBe("Ferns please");
+    expect(delivered, rerun).toEqual(["Ferns please", "What likes shade?"]);
+  });
+
+  test("useOutgoingMessage: switching chats and typing during a refused card answer keep both intact", async () => {
+    const shown = await openScreen();
+    shown.base.failNext();
+    await page.settle(() => {
+      shown.now().box.ask("Ferns please", { card: "ideas", choice: "fern" });
+    });
+    await shown.pass(6 * pace);
+    expect(shown.now().box.text, rerun).toBe("Ferns please");
+
+    const heldAsk = shown.now().box.ask;
+    await page.settle(() => {
+      shown.now().box.ask("What likes shade?");
+    });
+    await page.settle(() => {
+      heldAsk("Mint please", { card: "ideas", choice: "mint" });
+      shown.now().box.write("Moss too");
+    });
+    await shown.pass(8 * pace);
+    expect(shown.now().box.text, rerun).toBe("Moss too");
+
+    await page.settle(() => {
+      shown.now().box.send({ preventDefault: () => undefined });
+    });
+    await shown.pass(8 * pace);
+    expect(shown.now().box.text, rerun).toBe("Ferns please");
   });
 });
