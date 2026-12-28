@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { createElement } from "react";
-import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { type TextSize, textSizeOf, useTextSize } from "../src";
 import { type BrowserPage, browserPage } from "./support/browser-page";
@@ -58,6 +57,7 @@ describe("text size", () => {
     await page.close();
     const drawn = renderToString(createElement(Size));
     page = await browserPage();
+    const { hydrateRoot } = await import("react-dom/client");
     document.cookie = `${key}=largest`;
     document.body.innerHTML = drawn;
     const complaints = spyOn(console, "error").mockImplementation(
