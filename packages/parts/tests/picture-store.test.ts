@@ -342,7 +342,7 @@ describe("pasting", () => {
     paste(pasting(new File(["soil"], "note", { type: "text/plain" })));
     expect(shown()).toEqual({ kind: "none" });
     expect(prevented).toBe(0);
-    paste(pasting(new File(["petal"], "rose", { type: "image/png" })));
+    paste(pasting(new File([png("rose")], "rose", { type: "image/png" })));
     await added.promise;
     expect(prevented).toBe(1);
     expect(take()).toEqual({ kind: "taken", picture: ready("rose") });
