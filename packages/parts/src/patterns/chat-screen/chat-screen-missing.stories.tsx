@@ -106,15 +106,12 @@ export const MissingAfterMessages: Story = {
 
 function bothMissingConnection(): ChatConnection<GardenCard> {
   return {
-    ...quickly(),
+    ...quickly({ chats: [] }),
     listChats: () =>
       Promise.resolve([
         { session: "roses", title: "Roses" },
         { session: "herbs", title: "Herbs" },
       ]),
-    followChat: async function* () {
-      yield "missing";
-    },
   };
 }
 
