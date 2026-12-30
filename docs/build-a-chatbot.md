@@ -83,7 +83,7 @@ For a real chatbot, write these four functions (the type is `ChatConnection`):
 - `listChats` returns the saved chats.
 - `startChat` makes a chat and returns its session.
 - `sendMessage` sends words, a picture or an answer to a card.
-- `followChat` gives the whole chat again each time it changes.
+- `followChat` gives the whole chat again each time it changes. It can yield `"missing"` when a chat no longer exists, and the screen then says so and offers a new chat.
 
 Each message passed to `sendMessage` carries `message.id`. Return that value as `sentId` on the saved question in `followChat`, or the message stays shown as waiting.
 

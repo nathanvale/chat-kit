@@ -98,6 +98,8 @@ describe("fake connection returns the outgoing id", () => {
       session,
       new AbortController().signal,
     )) {
+      if (snapshot === "missing")
+        throw new Error(`The new chat was not found. ${rerun}`);
       const [asked] = snapshot.messages;
       expect(asked, rerun).toMatchObject({
         kind: "asked",

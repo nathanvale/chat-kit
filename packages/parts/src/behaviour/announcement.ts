@@ -134,6 +134,19 @@ function hearNew<Card>(heard: Heard, chat: Chat<Card>): void {
 }
 
 const announceAfter = 400;
+const repeatAfter = 100;
+
+type StatusWords = {
+  readonly words: string;
+  readonly repeat: string | null;
+};
+
+const silent: StatusWords = { words: "", repeat: null };
+
+function spokenNext(now: StatusWords, words: string): StatusWords {
+  const repeats = words.length > 0 && words === (now.repeat ?? now.words);
+  return repeats ? { words: "", repeat: words } : { words, repeat: null };
+}
 
 export function useAnnouncement<Card>(
   chat: Chat<Card>,
@@ -141,8 +154,21 @@ export function useAnnouncement<Card>(
   note: { readonly turn: number; readonly words: string } | null,
   spokenCard?: SpokenCard<Card>,
 ): string {
-  const [words, setWords] = useState("");
+  const [status, setStatus] = useState<StatusWords>(silent);
   const seen = useRef<Heard | null>(null);
+
+  const speak = (words: string) => setStatus((now) => spokenNext(now, words));
+
+  const { repeat } = status;
+  useEffect(() => {
+    if (repeat === null) return;
+    const later = setTimeout(() => {
+      setStatus({ words: repeat, repeat: null });
+    }, repeatAfter);
+    return () => {
+      clearTimeout(later);
+    };
+  }, [repeat]);
 
   useEffect(() => {
     const heard = seen.current?.id === chat.id ? seen.current : heardFrom(chat);
@@ -157,7 +183,7 @@ export function useAnnouncement<Card>(
         oneContentEach(chat.messages).filter(({ id }) => ids.has(id)),
         spokenCard,
       );
-      if (spoken.length > 0) setWords(spoken);
+      if (spoken.length > 0) speak(spoken);
     }, announceAfter);
     return () => {
       clearTimeout(later);
@@ -167,8 +193,8 @@ export function useAnnouncement<Card>(
   const turn = note?.turn ?? 0;
   const noted = note?.words ?? "";
   useEffect(() => {
-    if (turn > 0) setWords(noted);
+    if (turn > 0) speak(noted);
   }, [turn, noted]);
 
-  return words;
+  return status.words;
 }

@@ -7,33 +7,30 @@ import {
   test,
 } from "bun:test";
 import { resolveObjectURL } from "node:buffer";
-import { StrictMode } from "react";
-import {
-  type ChatConnection,
-  type ChatMessage,
-  type ChatState,
-  type FakeConnection,
-  type FakeConnectionOptions,
-  fakeConnection,
-  type SendResult,
-  useChat,
+import type {
+  ChatConnection,
+  ChatSnapshot,
+  ChatState,
+  FakeConnection,
+  FakeConnectionOptions,
 } from "../src";
 import { browserPage } from "./support/browser-page";
-import { type TestClock, testClock } from "./support/test-clock";
-
-type PlantCard = { readonly plant: string };
-type Shown = {
-  readonly clock: TestClock;
-  readonly connection: FakeConnection<PlantCard>;
-  readonly now: () => ChatState<PlantCard>;
-  readonly history: readonly ChatState<PlantCard>[];
-  readonly pass: (milliseconds: number) => Promise<void>;
-};
-
-const rerun = "rerun: bun run --cwd packages/parts test use-chat.test.tsx";
-const pace = 10;
-const reconnect = 1000;
-const ferns = [{ kind: "words", text: ["Ferns ", "and moss."] }] as const;
+import {
+  pace,
+  type PlantCard,
+  waitUntilAborted,
+} from "./support/fake-connection";
+import {
+  ferns,
+  listOf,
+  openChat as openChatOn,
+  reconnect,
+  sending as sendingOn,
+  sendInChat as sendOn,
+  type Shown,
+  threadOf,
+  useChatRerun as rerun,
+} from "./support/use-chat";
 
 let page: Awaited<ReturnType<typeof browserPage>>;
 beforeAll(async () => {
@@ -42,75 +39,22 @@ beforeAll(async () => {
 afterEach(() => page.clear());
 afterAll(() => page.close());
 
-async function openChat(
-  options: Omit<FakeConnectionOptions<PlantCard>, "clock" | "pace">,
-  wrap: (connection: FakeConnection<PlantCard>) => ChatConnection<PlantCard> = (
-    connection,
-  ) => connection,
-): Promise<Shown> {
-  const clock = testClock();
-  const connection = fakeConnection({ ...options, clock, pace });
-  const used = wrap(connection);
-  const history: ChatState<PlantCard>[] = [];
-  function Probe() {
-    const chat = useChat(used, { clock });
-    history.push(chat);
-    return null;
-  }
-  await page.draw(
-    <StrictMode>
-      <Probe />
-    </StrictMode>,
-  );
-  const now = () => {
-    const last = history.at(-1);
-    if (last === undefined) throw new Error(`Nothing was drawn. ${rerun}`);
-    return last;
-  };
-  const pass = async (milliseconds: number) => {
-    for (let gone = 0; gone < milliseconds; gone += pace) {
-      await page.settle(() => clock.advance(pace));
-    }
-  };
-  return { clock, connection, now, history, pass };
-}
+const openChat = (
+  options: Omit<FakeConnectionOptions<PlantCard>, "clock" | "pace"> & {
+    readonly open?: string | undefined;
+  },
+  wrap?: (connection: FakeConnection<PlantCard>) => ChatConnection<PlantCard>,
+): Promise<Shown> => openChatOn(page, options, wrap);
 
-const textOf = (message: ChatMessage<PlantCard>) =>
-  message.kind === "problem"
-    ? message.text
-    : message.content
-        .map((content) => (content.kind === "words" ? content.text : "-"))
-        .join("|");
-const threadOf = ({ active }: ChatState<PlantCard>) =>
-  active.messages.map(textOf);
-const listOf = ({ chats }: ChatState<PlantCard>) =>
-  chats.map(({ title }) => title);
-
-function sending(
+const sending = (
   shown: Shown,
   message: Parameters<ChatState<PlantCard>["send"]>[0],
-) {
-  const answers: SendResult[] = [];
-  return {
-    answers,
-    asked: page.settle(() => {
-      void shown
-        .now()
-        .send(message)
-        .then((sent) => answers.push(sent));
-    }),
-  };
-}
+) => sendingOn(page, shown, message);
 
-async function send(
+const send = (
   shown: Shown,
   message: Parameters<ChatState<PlantCard>["send"]>[0],
-): Promise<readonly SendResult[]> {
-  const { answers, asked } = sending(shown, message);
-  await asked;
-  await shown.pass(2 * pace);
-  return answers;
-}
+) => sendOn(page, shown, message);
 
 const seedPicture = () => ({
   file: new File([new Uint8Array([0, 255, 128])], "seeds.png", {
@@ -489,5 +433,60 @@ describe("following stops and starts with the page", () => {
     await showPage(true);
     expect(open(), rerun).toBe(1);
     expect(threadOf(shown.now()), rerun).toEqual(["Shade?", "Ferns and moss."]);
+  });
+});
+
+describe("a missing chat", () => {
+  test("B4: reports missing with loading and working false, and clears when a snapshot arrives on reopen", async () => {
+    let found = false;
+    let reads = 0;
+    const snapshot: ChatSnapshot<PlantCard> = {
+      state: "idle",
+      waitingFor: null,
+      step: null,
+      messages: [
+        {
+          kind: "reply",
+          id: "r-1",
+          content: [{ kind: "words", id: "r-1-w", text: "Back again." }],
+        },
+      ],
+    };
+    const shown = await openChat(
+      { replies: [], open: "gone" },
+      (connection) => ({
+        ...connection,
+        followChat: async function* (_, signal) {
+          reads += 1;
+          if (!found) {
+            yield "missing";
+            return;
+          }
+          yield snapshot;
+          await waitUntilAborted(signal);
+        },
+      }),
+    );
+    expect(shown.now(), rerun).toMatchObject({
+      missing: true,
+      loading: false,
+      working: false,
+    });
+    const readsAfterMissing = reads;
+    await shown.pass(3 * reconnect);
+    expect(reads, rerun).toBe(readsAfterMissing);
+
+    found = true;
+    const missingChat = shown.now().active;
+    await page.settle(shown.now().startNew);
+    expect(shown.now(), rerun).toMatchObject({ missing: false });
+    await page.settle(() => shown.now().openChat(missingChat));
+    expect(shown.now(), rerun).toMatchObject({
+      missing: false,
+      loading: false,
+      working: false,
+    });
+    expect(threadOf(shown.now()), rerun).toEqual(["Back again."]);
+    expect(reads, rerun).toBeGreaterThan(readsAfterMissing);
   });
 });

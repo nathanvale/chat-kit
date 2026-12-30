@@ -44,6 +44,7 @@ async function* followSource(
   signal: AbortSignal,
 ) {
   for await (const snapshot of connection.followChat(session, signal)) {
+    if (snapshot === "missing") return;
     yield sourceSnapshot(snapshot);
   }
 }

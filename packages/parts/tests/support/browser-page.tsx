@@ -19,6 +19,73 @@ const pageNames = [
   "IS_REACT_ACT_ENVIRONMENT",
 ] as const;
 
+export type ScrollPage = {
+  readonly observed: readonly Element[];
+  readonly restore: () => void;
+};
+
+export function installScrollSupport(
+  page: BrowserPage,
+  sizes: { readonly scrollHeight: number; readonly clientHeight: number } = {
+    scrollHeight: 1800,
+    clientHeight: 400,
+  },
+): ScrollPage {
+  const observed: Element[] = [];
+  const savedResizeObserver = globalThis.ResizeObserver;
+  Object.defineProperty(globalThis, "ResizeObserver", {
+    configurable: true,
+    writable: true,
+    value: class {
+      observe(target: Element) {
+        observed.push(target);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  });
+  Object.defineProperty(page.window.document, "elementsFromPoint", {
+    configurable: true,
+    value: () => [],
+  });
+  Object.defineProperty(page.window.HTMLElement.prototype, "scrollHeight", {
+    configurable: true,
+    get() {
+      return sizes.scrollHeight;
+    },
+  });
+  Object.defineProperty(page.window.HTMLElement.prototype, "clientHeight", {
+    configurable: true,
+    get() {
+      return sizes.clientHeight;
+    },
+  });
+  Object.defineProperty(page.window.HTMLElement.prototype, "scrollTo", {
+    configurable: true,
+    value(this: HTMLElement, options?: ScrollToOptions | number, y?: number) {
+      const top = typeof options === "number" ? (y ?? 0) : (options?.top ?? 0);
+      this.scrollTop = Math.min(
+        top,
+        Math.max(0, this.scrollHeight - this.clientHeight),
+      );
+    },
+  });
+  return {
+    observed,
+    restore: () => {
+      if (savedResizeObserver === undefined) {
+        Reflect.deleteProperty(globalThis, "ResizeObserver");
+      } else {
+        Object.defineProperty(globalThis, "ResizeObserver", {
+          configurable: true,
+          writable: true,
+          value: savedResizeObserver,
+        });
+      }
+    },
+  };
+}
+
 export async function browserPage(): Promise<BrowserPage> {
   const before = pageNames.map(
     (name) =>

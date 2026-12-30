@@ -56,7 +56,7 @@ describe("a reply arrives in the order it was scripted", () => {
     const seen: unknown[] = [];
     const seeNext = async (next = following.next()) => {
       const step = await next;
-      if (step.done === true) {
+      if (step.done === true || step.value === "missing") {
         throw new Error(`Following ended early. ${rerun}`);
       }
       const { value } = step;
@@ -260,6 +260,24 @@ describe("sending can fail and be tried again", () => {
       await send(fixture, "nowhere", { text: "Shade?" }).catch(String),
       rerun,
     ).toContain("This chat was not found.");
+  });
+
+  test("B8: following a session the connection does not hold yields missing, and throws when offline", async () => {
+    const fixture = gardenConnection({ replies: [] });
+    const online = await follow(
+      fixture,
+      "nowhere",
+      new AbortController().signal,
+    ).next();
+    expect(online, rerun).toEqual({ done: false, value: "missing" });
+
+    fixture.connection.goOffline();
+    expect(
+      await follow(fixture, "nowhere", new AbortController().signal)
+        .next()
+        .catch(String),
+      rerun,
+    ).toContain("You are offline.");
   });
 });
 

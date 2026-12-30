@@ -28,5 +28,5 @@ export type ChatConnection<Card> = {
   readonly followChat: (
     session: string,
     signal: AbortSignal,
-  ) => AsyncIterable<ChatSnapshot<Card>>;
+  ) => AsyncIterable<ChatSnapshot<Card> | "missing">;
 };

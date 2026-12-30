@@ -79,27 +79,35 @@ type RevealSeen = {
   readonly known: ReadonlySet<string>;
   readonly arrived: ReadonlySet<string>;
   readonly shown: number;
+  readonly loaded: boolean;
 };
 
 type Identified = { readonly id: string };
 
-function seenAt(place: string, contents: readonly Identified[]): RevealSeen {
+function seenAt(
+  place: string,
+  contents: readonly Identified[],
+  loaded: boolean,
+): RevealSeen {
   return {
     place,
     known: new Set(contents.map(({ id }) => id)),
     arrived: new Set(),
     shown: 0,
+    loaded,
   };
 }
 
 function withKnown(
   seen: RevealSeen,
   contents: readonly Identified[],
+  loaded = seen.loaded,
 ): RevealSeen {
   return {
     ...seen,
     known: new Set([...seen.known, ...contents.map(({ id }) => id)]),
     shown: 0,
+    loaded,
   };
 }
 
@@ -126,22 +134,50 @@ function revealedText(
   return made;
 }
 
+function shouldShowAtOnce<Card>(
+  unseen: readonly TimedContent<Card>[],
+  firstHistory: boolean,
+  still: () => boolean,
+): boolean {
+  if (unseen.length === 0) return false;
+  return (
+    firstHistory ||
+    unseen.some(({ message }) => message.kind === "asked") ||
+    still()
+  );
+}
+
+function advanceSeen<Card>(
+  now: RevealSeen,
+  unseen: readonly TimedContent<Card>[],
+  atOnce: boolean,
+  firstHistory: boolean,
+): RevealSeen {
+  if (atOnce && unseen.length > 0) {
+    return withKnown(now, unseen, now.loaded || firstHistory);
+  }
+  return firstHistory && !now.loaded ? { ...now, loaded: true } : now;
+}
+
 export function useStreamTiming<Card>(
   messages: readonly ChatMessage<Card>[],
   place: string,
   ended: boolean,
   phrasesOf: (message: ChatMessage<Card>) => readonly string[],
   clock: RevealClock = revealClock,
+  savedHistory = false,
 ): ReplyReveal<Card> {
   const contents = timedContent(messages);
-  const [stored, setSeen] = useState(() => seenAt(place, contents));
+  const [stored, setSeen] = useState(() =>
+    seenAt(place, contents, savedHistory),
+  );
   const [paced, setPaced] = useState<ReadonlySet<string>>(() => new Set());
-  const seen = stored.place === place ? stored : seenAt(place, contents);
+  const seen =
+    stored.place === place ? stored : seenAt(place, contents, savedHistory);
   if (seen !== stored) setSeen(seen);
   const unseen = contents.filter(({ id }) => !seen.known.has(id));
-  const atOnce =
-    unseen.length > 0 &&
-    (unseen.some(({ message }) => message.kind === "asked") || clock.still());
+  const firstHistory = savedHistory && !seen.loaded;
+  const atOnce = shouldShowAtOnce(unseen, firstHistory, clock.still);
   const fresh = atOnce ? [] : unseen;
   const pace = useRef<RevealPace | null>(null);
   const endedAt = useRef<number | null>(null);
@@ -159,8 +195,8 @@ export function useStreamTiming<Card>(
     fresh.length === 0 ? allShown : streamView(fresh, seen.shown, cutsOf);
 
   useEffect(() => {
-    if (atOnce && unseen.length > 0) {
-      setSeen((now) => withKnown(now, unseen));
+    if ((atOnce && unseen.length > 0) || firstHistory) {
+      setSeen((now) => advanceSeen(now, unseen, atOnce, firstHistory));
     }
   });
 
@@ -177,7 +213,7 @@ export function useStreamTiming<Card>(
       pace.current = null;
       return;
     }
-    let cancel = () => {};
+    let cancel: () => void;
     let lastShown = streamView(
       latest.current,
       pace.current?.shown ?? 0,

@@ -22,11 +22,17 @@ async function followOnce<Card>(
   connection: ChatConnection<Card>,
   session: string,
   signal: AbortSignal,
-  show: (snapshot: ChatSnapshot<Card>) => void,
+  show: (update: ChatSnapshot<Card> | "missing") => void,
+  onMissing: () => void,
 ): Promise<void> {
-  for await (const snapshot of connection.followChat(session, signal)) {
+  for await (const update of connection.followChat(session, signal)) {
     if (signal.aborted) return;
-    show(snapshot);
+    if (update === "missing") {
+      onMissing();
+      show(update);
+      return;
+    }
+    show(update);
   }
 }
 
@@ -35,10 +41,14 @@ async function follow<Card>(
   clock: Clock,
   session: string,
   signal: AbortSignal,
-  show: (snapshot: ChatSnapshot<Card>) => void,
+  show: (update: ChatSnapshot<Card> | "missing") => void,
+  onMissing: () => void,
 ): Promise<void> {
   while (!signal.aborted) {
-    await Promise.allSettled([followOnce(connection, session, signal, show)]);
+    await Promise.allSettled([
+      followOnce(connection, session, signal, show, onMissing),
+    ]);
+    if (signal.aborted) return;
     await reconnectPause(clock, signal);
   }
 }
@@ -47,12 +57,17 @@ export function followWhileOpen<Card>(
   connection: ChatConnection<Card>,
   clock: Clock,
   session: string,
-  show: (snapshot: ChatSnapshot<Card>) => void,
+  show: (update: ChatSnapshot<Card> | "missing") => void,
 ): () => void {
+  let stopped = false;
   let stop = new AbortController();
   const start = () => {
+    if (stopped) return;
     stop = new AbortController();
-    void follow(connection, clock, session, stop.signal, show);
+    void follow(connection, clock, session, stop.signal, show, () => {
+      stopped = true;
+      stop.abort();
+    });
   };
   const pause = () => stop.abort();
   const resume = (event: PageTransitionEvent) => {

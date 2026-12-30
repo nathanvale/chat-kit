@@ -410,8 +410,13 @@ export function fakeConnection<Card>(
       play(chat);
     },
     followChat: async function* (session, signal) {
-      const chat = chatOf(session);
       const joined = breaks;
+      if (broken(joined)) throw new Error(offlineText);
+      const chat = chats.find((each) => each.session === session);
+      if (chat === undefined) {
+        if (!signal.aborted) yield "missing";
+        return;
+      }
       let shown: ChatSnapshot<Card> | null = null;
       while (!signal.aborted) {
         if (broken(joined)) throw new Error(offlineText);

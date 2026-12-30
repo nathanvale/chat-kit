@@ -52,9 +52,16 @@ export function follow(
   { connection }: Fixture,
   session: string,
   signal: AbortSignal,
-): AsyncIterator<ChatSnapshot<PlantCard>> {
+): AsyncIterator<ChatSnapshot<PlantCard> | "missing"> {
   const snapshots = connection.followChat(session, signal);
   return snapshots[Symbol.asyncIterator]();
+}
+
+export function waitUntilAborted(signal: AbortSignal): Promise<void> {
+  return new Promise<void>((settle) => {
+    if (signal.aborted) settle();
+    else signal.addEventListener("abort", () => settle(), { once: true });
+  });
 }
 
 export async function snapshotOf(
@@ -65,6 +72,9 @@ export async function snapshotOf(
     session,
     new AbortController().signal,
   )) {
+    if (snapshot === "missing") {
+      throw new Error(`Chat ${session} was missing. ${rerun}`);
+    }
     return snapshot;
   }
   throw new Error(`No snapshot came for ${session}. ${rerun}`);

@@ -1,7 +1,15 @@
-import type { Chat, ChatMessage, MessageContent } from "../../src";
+import type { Chat, ChatMessage, ChatWords, MessageContent } from "../../src";
 
 export type SeedCard = { readonly seed: string };
 type Content = MessageContent<SeedCard>;
+
+export const gardenWords: ChatWords = {
+  name: "Garden",
+  greeting: "Hello",
+  placeholder: "Ask",
+  working: "Looking.",
+  footnote: "Check the label.",
+};
 
 export const words = (id: string, text: string): Content => ({
   kind: "words",
