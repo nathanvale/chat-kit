@@ -1,5 +1,4 @@
 import {
-  cpSync,
   existsSync,
   lstatSync,
   mkdtempSync,
@@ -9,7 +8,8 @@ import {
   symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
+import { resolveBranchBase } from "./branch-base.ts";
 import { gitPathList } from "./branch-changes.ts";
 import {
   asRecord,
@@ -17,8 +17,10 @@ import {
   hasZeroOtherIssues,
 } from "./fallow-audit-report.ts";
 import { type MovedEntries, readMovedEntries } from "./fallow-entry-moves.ts";
+import { linkInstalledPackages } from "./fallow-installed-packages.ts";
 import {
   type Env,
+  holdSignals,
   runFallowProcess,
   withoutRepositoryLocation,
 } from "./fallow-process.ts";
@@ -87,11 +89,6 @@ function git(
   };
 }
 
-function hasRemoteMain(root: string, env: Env = process.env): boolean {
-  const ref = `refs/remotes/${remoteMain}^{commit}`;
-  return git(root, ["rev-parse", "--verify", "--quiet", ref], env).code === 0;
-}
-
 function hasHeadCommit(root: string, env: Env = process.env): boolean {
   return (
     git(root, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"], env)
@@ -118,18 +115,22 @@ export function planGate(
   head: string,
   env: Env = process.env,
 ): GatePlan {
-  if (!hasRemoteMain(root, env))
-    return {
-      base: "HEAD",
-      notice: `${check}: ${remoteMain} is missing, so the Fallow gate compares with HEAD only (this repository has no remote main to compare with). Repair: run git fetch origin main to compare with the merge base.`,
-    };
-  const mergeBase = git(root, ["merge-base", remoteMain, head], env);
-  if (mergeBase.code !== 0 || mergeBase.stdout === "")
-    throw failure(
-      `${remoteMain} shares no history with ${head}.`,
-      "fetch full history with git fetch --unshallow origin main, then run the check again.",
-    );
-  return { base: mergeBase.stdout, notice: null };
+  const resolved = resolveBranchBase(root, env, head);
+  switch (resolved.kind) {
+    case "base":
+      return { base: resolved.base, notice: null };
+    case "nothing-to-compare":
+      return {
+        base: "HEAD",
+        notice: `${check}: ${remoteMain} is missing, so the Fallow gate compares with HEAD only (${resolved.reason}). To compare with a base, ${resolved.repair}.`,
+      };
+    case "refused":
+      throw failure(resolved.cause, resolved.repair);
+    default: {
+      const unhandled: never = resolved;
+      return unhandled;
+    }
+  }
 }
 
 async function runFallow(
@@ -223,11 +224,8 @@ function stagedCommit(root: string, tree: string): string {
   return commit.stdout;
 }
 
-// Platform: Bun's isolated install gives each workspace its own node_modules, so a tree
-// that links only the root folder leaves Fallow's type-aware analysis incomplete. Bun links
-// workspace packages by relative path, so copied links reach the staged files, not the working ones.
 function addInstalledPackages(root: string, tree: string, env: Env): void {
-  const read = (...args: readonly string[]) => {
+  const read = (...args: readonly string[]): string => {
     const listed = git(tree, args, withoutRepositoryLocation(env));
     if (listed.code !== 0)
       throw failure(
@@ -236,74 +234,50 @@ function addInstalledPackages(root: string, tree: string, env: Env): void {
       );
     return listed.stdout;
   };
-  const folders = gitPathList(read, [
+  symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
+  const manifests = gitPathList(read, [
     "ls-files",
     "--",
-    ":(glob)**/package.json",
-  ]).map(dirname);
-  symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
-  for (const folder of folders.filter((path) => path !== ".")) {
-    const installed = join(root, folder, "node_modules");
-    if (!existsSync(installed)) continue;
-    cpSync(installed, join(tree, folder, "node_modules"), {
-      recursive: true,
-      verbatimSymlinks: true,
-      filter: (path) => !basename(path).startsWith("."),
-    });
+    ":(glob)*/**/package.json",
+  ]);
+  for (const folder of manifests.map((path) => dirname(path))) {
+    const installed = join(folder, "node_modules");
+    if (existsSync(join(root, installed)))
+      linkInstalledPackages(root, tree, installed);
   }
 }
 
 function removeScratch(root: string, scratch: string, tree: string): void {
   const link = join(tree, "node_modules");
   if (existsSync(link) && lstatSync(link).isSymbolicLink()) rmSync(link);
-  const removed = git(
-    root,
-    ["worktree", "remove", "--force", tree],
-    withoutRepositoryLocation(process.env),
-  );
-  if (removed.code !== 0)
+  const remove = (): boolean =>
+    git(
+      root,
+      ["worktree", "remove", "--force", tree],
+      withoutRepositoryLocation(process.env),
+    ).code === 0;
+  // Platform: Ctrl-C also reaches git, which can stop before it drops the worktree's record.
+  const removed = remove();
+  rmSync(scratch, { force: true, recursive: true });
+  if (!removed && !remove())
     process.stderr.write(
       `${check}: could not remove the temporary worktree ${tree}. Repair: run git worktree prune.\n`,
     );
-  rmSync(scratch, { force: true, recursive: true });
 }
 
 function auditArgs(mode: readonly string[], allowed: Allowance): string[] {
   return [...mode, ...common, ...(allows(allowed) ? ["--format", "json"] : [])];
 }
 
-async function gateStagedTree(
+async function auditStagedCommit(
   root: string,
-  say: Written,
+  commit: string,
+  base: string,
+  allowed: Allowance,
   env: Env,
 ): Promise<Finished> {
-  const override = stagedIndexOverride(root, env);
-  if (!hasRemoteMain(root, env) && !hasHeadCommit(root, env)) {
-    say(noCommitNotice);
-    return { stdout: "", stderr: "", code: 0 };
-  }
-  const staged = stagedTree(root, env, override);
-  if (!hasRemoteMain(root, env)) {
-    const audit = planGate(root, "HEAD", env);
-    say(audit.notice ?? "");
-    const allowed = allowedPatterns(
-      root,
-      audit.base,
-      "HEAD",
-      env,
-      false,
-      staged,
-    );
-    const stagedEnv = { ...withoutRepositoryLocation(env), ...override };
-    return acceptAllowedFindings(
-      await runFallow(root, root, auditArgs(["--staged"], allowed), stagedEnv),
-      allowed,
-    );
-  }
-  const commit = stagedCommit(root, staged);
-  const audit = planGate(root, commit, env);
-  const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
-  const scratch = mkdtempSync(join(tmpdir(), "fallow-audit-"));
+  // Platform: macOS links its temp folder, and Git finds a deleted worktree by its real path only.
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "fallow-audit-")));
   const tree = join(scratch, "tree");
   try {
     const added = git(
@@ -326,7 +300,7 @@ async function gateStagedTree(
         "run git worktree prune, then run the check again.",
       );
     addInstalledPackages(root, tree, env);
-    const args = auditArgs(["--base", audit.base], allowed);
+    const args = auditArgs(["--base", base], allowed);
     return acceptAllowedFindings(
       await runFallow(root, tree, args, withoutRepositoryLocation(env)),
       allowed,
@@ -334,6 +308,57 @@ async function gateStagedTree(
   } finally {
     removeScratch(root, scratch, tree);
   }
+}
+
+async function gateStagedTree(
+  root: string,
+  say: Written,
+  env: Env,
+): Promise<Finished> {
+  const override = stagedIndexOverride(root, env);
+  if (
+    !hasHeadCommit(root, env) &&
+    (env.BASE === undefined || env.BASE === "")
+  ) {
+    say(noCommitNotice);
+    return { stdout: "", stderr: "", code: 0 };
+  }
+  const restoreSignals = holdSignals();
+  try {
+    return await auditStagedTree(root, say, env, override);
+  } finally {
+    restoreSignals();
+  }
+}
+
+async function auditStagedTree(
+  root: string,
+  say: Written,
+  env: Env,
+  override: Readonly<Record<string, string>>,
+): Promise<Finished> {
+  const staged = stagedTree(root, env, override);
+  const headPlan = planGate(root, "HEAD", env);
+  if (headPlan.notice !== null) {
+    say(headPlan.notice);
+    const allowed = allowedPatterns(
+      root,
+      headPlan.base,
+      "HEAD",
+      env,
+      false,
+      staged,
+    );
+    const stagedEnv = { ...withoutRepositoryLocation(env), ...override };
+    return acceptAllowedFindings(
+      await runFallow(root, root, auditArgs(["--staged"], allowed), stagedEnv),
+      allowed,
+    );
+  }
+  const commit = stagedCommit(root, staged);
+  const audit = planGate(root, commit, env);
+  const allowed = allowedPatterns(root, audit.base, commit, env, false, staged);
+  return await auditStagedCommit(root, commit, audit.base, allowed, env);
 }
 
 type Allowance = {
@@ -440,7 +465,10 @@ export async function runFallowGate(
   try {
     const tree = realpathSync(root);
     if (staged) return await gateStagedTree(tree, say, env);
-    if (!hasRemoteMain(tree, env) && !hasHeadCommit(tree, env)) {
+    if (
+      !hasHeadCommit(tree, env) &&
+      (env.BASE === undefined || env.BASE === "")
+    ) {
       say(noCommitNotice);
       return { stdout: "", stderr: "", code: 0 };
     }
@@ -460,14 +488,10 @@ export async function runFallowGate(
   }
 }
 
-export async function printFallowGate(
-  args: readonly string[] = process.argv.slice(2),
-  root: string = process.cwd(),
-): Promise<number> {
-  const result = await runFallowGate(args, root);
-  process.stdout.write(result.stdout);
-  process.stderr.write(result.stderr);
-  return result.code;
-}
-
-if (import.meta.main) await runEntry(fallowGateRefusal, printFallowGate);
+if (import.meta.main)
+  await runEntry(fallowGateRefusal, async () => {
+    const result = await runFallowGate(process.argv.slice(2), process.cwd());
+    process.stdout.write(result.stdout);
+    process.stderr.write(result.stderr);
+    return result.code;
+  });

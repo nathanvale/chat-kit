@@ -1,6 +1,5 @@
 import {
   existsSync,
-  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -24,10 +23,20 @@ import {
   type RecordedFileEntry,
   reportRepair,
 } from "./in-process-functions-report.ts";
+import {
+  isRegularFile,
+  leavesNoRuntimeCode,
+  outOfScopeImports,
+} from "./in-process-source-files.ts";
 import { byCodeUnit } from "./recorded-hits-json.ts";
-import { parseJsonObject, readRootFile } from "./root-file.ts";
 import { entryRefusalOf, refusalLine, runEntry } from "./refusal-entry.ts";
 import { decodeStrict } from "./strict-text.ts";
+import {
+  inScopeOf,
+  type TemplateSourceFiles,
+  templateOwnedPaths,
+  templateSourceFiles,
+} from "./template-files.ts";
 
 const CHECK_NAME = "check:in-process-functions";
 const RECORDED_ABOUT =
@@ -42,7 +51,8 @@ export type InProcessRefusal = {
     | "absent-changed"
     | "unhit-exceeded"
     | "new-file-unhit"
-    | "stale-recorded";
+    | "stale-recorded"
+    | "story-imported";
   readonly cause: string;
   readonly repair: string;
 };
@@ -53,14 +63,18 @@ export type JudgeInput = {
   readonly changedPaths: readonly string[];
   readonly basePaths: ReadonlySet<string>;
   readonly fileExists: (path: string) => boolean;
+  readonly leavesNoRuntimeCode?: (path: string) => boolean;
   readonly recordedPath?: string;
   readonly templateOwned?: ReadonlySet<string>;
+  readonly inScope?: (path: string) => boolean;
+  readonly templateSource?: (paths: readonly string[]) => TemplateSourceFiles;
 };
 
 export type RunOptions = {
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly cwd?: string;
   readonly writeStderr?: (text: string) => void;
+  readonly templateRepository?: string;
 };
 
 export function formatRefusalLine(refusal: InProcessRefusal): string {
@@ -85,6 +99,7 @@ function judgeChangedFile(
       (!isNew || input.templateOwned?.has(path) === true)
     )
       return undefined;
+    if (input.leavesNoRuntimeCode?.(path) === true) return undefined;
     return {
       kind: "absent-changed",
       cause: `${path} is absent from the coverage report (0 of its functions ran in-process).`,
@@ -155,12 +170,28 @@ export function judgeInProcessFunctions(
 ): readonly InProcessRefusal[] {
   const recordedPath = input.recordedPath ?? IN_PROCESS_FUNCTIONS_FILE;
   const refusals: InProcessRefusal[] = [];
-  const inScopeChanged = input.changedPaths
-    .filter((path) => isInProcessScopePath(path) && input.fileExists(path))
-    .toSorted(byCodeUnit);
-  for (const path of inScopeChanged) {
-    const refusal = judgeChangedFile(path, input);
-    if (refusal !== undefined) refusals.push(refusal);
+  const inScope = input.inScope ?? isInProcessScopePath;
+  const refusedFiles = input.changedPaths
+    .filter((path) => inScope(path) && input.fileExists(path))
+    .toSorted(byCodeUnit)
+    .flatMap((path) => {
+      const refusal = judgeChangedFile(path, input);
+      return refusal === undefined ? [] : [{ path, refusal }];
+    });
+  const ownedRefused = refusedFiles
+    .map(({ path }) => path)
+    .filter((path) => input.templateOwned?.has(path) === true);
+  const tested =
+    ownedRefused.length === 0
+      ? undefined
+      : input.templateSource?.(ownedRefused);
+  for (const { path, refusal } of refusedFiles) {
+    if (tested?.paths.has(path) === true) continue;
+    refusals.push(
+      tested !== undefined && ownedRefused.includes(path)
+        ? { ...refusal, cause: `${refusal.cause} ${tested.note}` }
+        : refusal,
+    );
   }
   for (const [path, entry] of [...input.recorded].toSorted(([a], [b]) =>
     byCodeUnit(a, b),
@@ -283,14 +314,16 @@ function recordHits(
     env,
   });
   const tracked = gitPathList(git, ["ls-files"])
-    .filter(isInProcessScopePath)
+    .filter(inScopeOf(root))
     .toSorted(byCodeUnit);
   const files: Record<string, object> = {};
   for (const path of tracked) {
     const covered = coverage.get(path);
     const extra = approved === undefined ? {} : { approved };
-    if (covered === undefined) files[path] = { absent: true, reason, ...extra };
-    else if (covered.unhit > 0)
+    if (covered === undefined) {
+      if (!leavesNoRuntimeCode(root, path))
+        files[path] = { absent: true, reason, ...extra };
+    } else if (covered.unhit > 0)
       files[path] = { unhit: covered.unhit, reason, ...extra };
   }
   const outputPath = resolve(root, recordedPath);
@@ -301,39 +334,40 @@ function recordHits(
   );
 }
 
-const templateStamps: readonly string[] = [
-  ".template.json",
-  ".cli-design-template.json",
-];
-
-function templateOwnedPaths(root: string): ReadonlySet<string> {
-  const generated = templateStamps.some((stamp) =>
-    existsSync(join(root, stamp)),
-  );
-  if (!generated) return new Set();
-  const read = readRootFile(
+function judgeOutOfScopeImports(
+  root: string,
+  git: ReturnType<typeof branchGit>,
+  changedPaths: readonly string[],
+): readonly InProcessRefusal[] {
+  const paths = gitPathList(git, [
+    "ls-files",
+    "--cached",
+    "--others",
+    "--exclude-standard",
+  ]);
+  const changed = new Set(changedPaths);
+  return outOfScopeImports(
     root,
-    "public-surface.json",
-    `bun run ${CHECK_NAME}`,
-  );
-  const decoded = read === undefined ? undefined : decodeStrict(read.bytes);
-  if (decoded?.kind !== "ok") return new Set();
-  const parsed = parseJsonObject(decoded.text);
-  const owned: unknown = parsed.ok
-    ? Reflect.get(parsed.value, "templateOwnedPaths")
-    : undefined;
-  if (typeof owned !== "object" || owned === null || Array.isArray(owned))
-    return new Set();
-  const entries = Object.entries(owned);
-  return entries.every(([, entry]) => typeof entry === "string")
-    ? new Set(entries.map(([path]) => path))
-    : new Set();
-}
-
-function isRegularFile(root: string, path: string): boolean {
-  return (
-    lstatSync(join(root, path), { throwIfNoEntry: false })?.isFile() === true
-  );
+    [...new Set(paths)].toSorted(byCodeUnit),
+  ).flatMap((found): readonly InProcessRefusal[] => {
+    const { importer } = found;
+    if (found.kind === "imports")
+      return [
+        {
+          kind: "story-imported",
+          cause: `${importer} imports the story ${found.path}. This check leaves stories out, so code that anything else uses cannot live in one.`,
+          repair: `move the code ${importer} needs out of ${found.path} into a file that is not a story, and import that file, then run bun run ${CHECK_NAME} again.`,
+        },
+      ];
+    if (!changed.has(importer)) return [];
+    return [
+      {
+        kind: "story-imported",
+        cause: `${importer} changed and cannot be read, so this check cannot tell whether it imports a story (reason: ${found.cause}).`,
+        repair: `save ${importer} as UTF-8 text of at most 16 MiB in an ordinary file, then run bun run ${CHECK_NAME} again.`,
+      },
+    ];
+  });
 }
 
 function loadCoverage(
@@ -398,12 +432,15 @@ export function runCheckInProcessFunctions(
     rerun: `bun run ${CHECK_NAME}`,
     env,
   });
+  const importRefusals = judgeOutOfScopeImports(args.root, git, changedPaths);
+  for (const refusal of importRefusals)
+    writeStderr(`${formatRefusalLine(refusal)}\n`);
+  const inScope = inScopeOf(args.root);
   const needsReport =
     args.reports.length > 0 ||
-    changedPaths.some(
-      (path) => isInProcessScopePath(path) || path === args.recorded,
-    );
-  if (discovered.length === 0 && !needsReport) return 0;
+    changedPaths.some((path) => inScope(path) || path === args.recorded);
+  if (discovered.length === 0 && !needsReport)
+    return importRefusals.length > 0 ? 1 : 0;
   const targets =
     discovered.length > 0
       ? discovered
@@ -446,18 +483,31 @@ export function runCheckInProcessFunctions(
   const basePaths = new Set(
     gitPathList(git, ["ls-tree", "-r", "--name-only", mergeBase]),
   );
+  const rerun = `bun run ${CHECK_NAME}`;
+  const owned = templateOwnedPaths(args.root, rerun);
   const refusals = judgeInProcessFunctions({
     coverage: loaded.coverage,
     recorded,
     changedPaths,
     basePaths,
     fileExists: (path) => isRegularFile(args.root, path),
+    leavesNoRuntimeCode: (path) => leavesNoRuntimeCode(args.root, path),
     recordedPath: args.recorded,
-    templateOwned: templateOwnedPaths(args.root),
+    templateOwned: new Set(owned.keys()),
+    inScope,
+    templateSource: (paths) =>
+      templateSourceFiles({
+        root: args.root,
+        owned,
+        paths,
+        rerun,
+        env,
+        source: options.templateRepository,
+      }),
   });
   for (const refusal of refusals)
     writeStderr(`${formatRefusalLine(refusal)}\n`);
-  return refusals.length > 0 ? 1 : 0;
+  return refusals.length + importRefusals.length > 0 ? 1 : 0;
 }
 
 export const inProcessFunctionsRecordedList = {
@@ -471,7 +521,7 @@ export const inProcessFunctionsRecordedList = {
     const basePaths = new Set(
       gitPathList(git, ["ls-tree", "-r", "--name-only", base]),
     );
-    const owned = templateOwnedPaths(root);
+    const owned = templateOwnedPaths(root, `bun run ${CHECK_NAME}`);
     return (
       entry: {
         readonly identity: string;
