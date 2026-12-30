@@ -48,10 +48,24 @@ function handDriven() {
   const latest: { shown: ChatSnapshot<SeedCard> | null } = { shown: null };
   const waiting = new Set<() => void>();
   const answer = Promise.withResolvers<void>();
+  let sentId = "";
+  const withSentId = (
+    current: ChatSnapshot<SeedCard>,
+  ): ChatSnapshot<SeedCard> => ({
+    ...current,
+    messages: current.messages.map((message) =>
+      message.kind === "asked" && message.id === "q-new" && sentId.length > 0
+        ? { ...message, sentId }
+        : message,
+    ),
+  });
   const connection: ChatConnection<SeedCard> = {
     listChats: () => Promise.resolve([{ session: saved, title: "Beds" }]),
     startChat: () => Promise.reject(new Error("No chat was to be started.")),
-    sendMessage: () => answer.promise,
+    sendMessage: (_session, message) => {
+      sentId = message.id;
+      return answer.promise;
+    },
     followChat: async function* (_, signal) {
       let given: ChatSnapshot<SeedCard> | null = null;
       while (!signal.aborted) {
@@ -73,7 +87,7 @@ function handDriven() {
       answer.reject(new Error("The shed is locked."));
     }
     if (happening.kind !== "shown") return;
-    latest.shown = happening.snapshot;
+    latest.shown = withSentId(happening.snapshot);
     for (const wake of waiting) wake();
     waiting.clear();
   };

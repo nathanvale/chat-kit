@@ -213,7 +213,7 @@ describe("sending", () => {
     const { live, add, take, putBack, shown } = setUp();
     await add(png("rose"));
     take();
-    putBack();
+    expect(putBack()).toEqual({ kind: "put-back" });
     expect(shown()).toEqual({
       kind: "failed-to-send",
       picture: ready("rose"),
@@ -227,22 +227,55 @@ describe("sending", () => {
     await add(png("rose"));
     take();
     take();
-    putBack();
+    expect(putBack()).toEqual({ kind: "none" });
     expect(store.read()).toEqual({ kind: "none" });
     expect(live.size).toBe(0);
   });
 
-  test("keeps a newer picture when the older one fails to send", async () => {
-    const { live, add, take, putBack, shown } = setUp();
+  test("hands the older picture back when a newer picture is ready", async () => {
+    const { store, live, add, take, putBack, shown } = setUp();
     await add(png("rose"));
     take();
     await add(png("fern"));
-    putBack();
+    const returned = putBack();
+    expect(returned.kind).toBe("not-put-back");
+    expect(returned.kind === "not-put-back" ? returned.file.name : "").toBe(
+      "rose",
+    );
     expect(shown()).toEqual({
       kind: "ready",
       picture: ready("fern"),
     });
     expect([...live]).toEqual(["blob:fern"]);
+    store.release();
+    expect(live.size).toBe(0);
+  });
+
+  test("hands the older picture back when a newer picture is still opening", async () => {
+    const held = heldShrinks();
+    const { store, live, add, take, putBack, shown } = setUp(held.shrink);
+    const first = add(png("rose"));
+    await held.begins("rose");
+    held.finish("rose");
+    await first;
+    take();
+    const opening = add(png("fern"));
+    await held.begins("fern");
+    const returned = putBack();
+    expect(returned.kind).toBe("not-put-back");
+    expect(returned.kind === "not-put-back" ? returned.file.name : "").toBe(
+      "rose",
+    );
+    expect(live.size).toBe(0);
+    held.finish("fern");
+    await opening;
+    expect(shown()).toEqual({
+      kind: "ready",
+      picture: ready("fern"),
+    });
+    expect([...live]).toEqual(["blob:fern"]);
+    store.release();
+    expect(live.size).toBe(0);
   });
 
   test("leaving releases the picture being sent and the one in the box", async () => {
@@ -291,6 +324,28 @@ describe("pasting", () => {
       reason: "nothing-to-paste",
       kept: ready("rose"),
     });
+  });
+
+  test("a paste into the box adds its picture, and a paste without one is left alone", async () => {
+    const { store, paste, take, shown } = setUp();
+    const added = Promise.withResolvers<void>();
+    store.subscribe(() => {
+      if (store.read().kind === "ready") added.resolve();
+    });
+    let prevented = 0;
+    const pasting = (...files: readonly File[]) => ({
+      clipboardData: { files, getData: () => "" },
+      preventDefault: () => {
+        prevented += 1;
+      },
+    });
+    paste(pasting(new File(["soil"], "note", { type: "text/plain" })));
+    expect(shown()).toEqual({ kind: "none" });
+    expect(prevented).toBe(0);
+    paste(pasting(new File([png("rose")], "rose", { type: "image/png" })));
+    await added.promise;
+    expect(prevented).toBe(1);
+    expect(take()).toEqual({ kind: "taken", picture: ready("rose") });
   });
 
   test("an empty clipboard does not stop a picture being added", async () => {

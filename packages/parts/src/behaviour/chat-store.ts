@@ -4,7 +4,6 @@ import {
   chatTitle,
   newChat,
   readerFailure,
-  readerMessageCount,
   stillSending,
   threadMessages,
   withMessages,
@@ -17,7 +16,7 @@ import type {
 } from "./connection";
 
 type ChatNote = Pick<Chat<never>, "sending" | "failure">;
-type Sending = NonNullable<ChatNote["sending"]>;
+type Sending = ChatNote["sending"][number];
 
 type ShownChat =
   | { readonly kind: "unsent"; readonly id: string }
@@ -41,10 +40,12 @@ export type ChatView<Card> = {
   readonly working: boolean;
 };
 
+export type SendResult = "sent" | "failed" | "refused";
+
 export type ChatActions<Card> = {
   readonly startNew: () => void;
   readonly openChat: (chat: Chat<Card>) => void;
-  readonly send: (message: OutgoingMessage) => Promise<boolean>;
+  readonly send: (message: Omit<OutgoingMessage, "id">) => Promise<SendResult>;
 };
 
 type ChatStore<Card> = {
@@ -56,8 +57,20 @@ type ChatStore<Card> = {
   readonly actions: ChatActions<Card>;
 };
 
-const quiet: ChatNote = { sending: null, failure: null };
+const quiet: ChatNote = { sending: [], failure: null };
 const firstChatId = "new-chat-0";
+
+function outgoingId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const version = bytes[6];
+  const variant = bytes[8];
+  if (version !== undefined) bytes[6] = (version & 0x0f) | 0x40;
+  if (variant !== undefined) bytes[8] = (variant & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
 
 function withTitle(
   chats: readonly SavedChat[],
@@ -86,7 +99,7 @@ function activeChat<Card>(stored: StoredChats<Card>): Chat<Card> {
   };
   const snapshot = opened.get(session);
   if (snapshot === undefined) {
-    return chat.sending === null ? chat : { ...chat, state: "working" };
+    return chat.sending.length === 0 ? chat : { ...chat, state: "working" };
   }
   const { messages, state, waitingFor, step } = snapshot;
   return { ...withMessages(chat, messages), state, waitingFor, step };
@@ -137,8 +150,10 @@ export function chatStore<Card>(
 
   function releasePicturesNotShown(): void {
     const shown = new Set(
-      [...stored.unsent, ...stored.notes.values()].map(
-        ({ sending }) => sending?.picture?.src,
+      [...stored.unsent, ...stored.notes.values()].flatMap(({ sending }) =>
+        sending.flatMap(({ picture }) =>
+          picture === undefined ? [] : [picture.src],
+        ),
       ),
     );
     for (const src of pictures) {
@@ -161,15 +176,11 @@ export function chatStore<Card>(
   const unsentWith = (id: string, next: Partial<Chat<Card>>) =>
     stored.unsent.map((chat) => (chat.id === id ? { ...chat, ...next } : chat));
 
-  function sendingFrom(
-    message: OutgoingMessage,
-    after: Sending["after"],
-  ): Sending {
-    const { text, picture, answer } = message;
+  function sendingFrom(message: OutgoingMessage): Sending {
+    const { id, text, picture, answer } = message;
     const sending = {
-      id: newId("msg"),
+      id,
       text,
-      after,
       ...(answer === undefined ? {} : { answer }),
     };
     if (picture === undefined) return sending;
@@ -191,7 +202,7 @@ export function chatStore<Card>(
         step: null,
         messages: [],
       }),
-      notes: noted(session, { sending, failure: null }),
+      notes: noted(session, { sending: [sending], failure: null }),
       shown:
         stored.shown.kind === "unsent" && stored.shown.id === id
           ? { kind: "saved", session, title }
@@ -199,9 +210,11 @@ export function chatStore<Card>(
     });
   }
 
-  function sent(session: string): void {
+  function sent(session: string, sentId: string): void {
     const snapshot = stored.opened.get(session);
-    const arrived = stored.notes.get(session)?.sending === null;
+    const arrived = !(stored.notes.get(session)?.sending ?? []).some(
+      (item) => item.id === sentId,
+    );
     change({
       busy: false,
       ...(snapshot === undefined || arrived
@@ -215,36 +228,50 @@ export function chatStore<Card>(
     });
   }
 
-  function failed(id: string, session: string | null, cause: string): void {
-    const note = {
-      sending: null,
-      failure: {
-        kind: "problem" as const,
-        id: newId("msg"),
-        text: readerFailure(cause),
-      },
+  function failed(
+    id: string,
+    session: string | null,
+    sentId: string,
+    cause: string,
+  ): void {
+    const failure = {
+      kind: "problem" as const,
+      id: newId("msg"),
+      text: readerFailure(cause),
     };
+    if (session === null) {
+      const current = stored.unsent.find((chat) => chat.id === id);
+      const remaining = (current?.sending ?? []).filter(
+        (item) => item.id !== sentId,
+      );
+      change({
+        busy: false,
+        unsent: unsentWith(id, {
+          sending: remaining,
+          failure,
+          title: chatTitle(remaining[0]?.text ?? ""),
+        }),
+      });
+      return;
+    }
+    const current = stored.notes.get(session) ?? quiet;
+    const remaining = current.sending.filter((item) => item.id !== sentId);
     change({
       busy: false,
-      ...(session === null
-        ? { unsent: unsentWith(id, { ...note, title: chatTitle("") }) }
-        : { notes: noted(session, note) }),
+      notes: noted(session, { sending: remaining, failure }),
     });
   }
 
-  async function send(message: OutgoingMessage): Promise<boolean> {
+  async function send(
+    message: Omit<OutgoingMessage, "id">,
+  ): Promise<SendResult> {
     const text = message.text.trim();
     const empty = text.length === 0 && message.picture === undefined;
-    if (empty || stored.busy) return true;
-    const outgoing = { ...message, text };
-    const { id, session: known, messages } = activeChat(stored);
-    const loaded =
-      known === null || stored.startedAs.has(known) || messages.length > 0;
-    const sending = sendingFrom(
-      outgoing,
-      loaded ? readerMessageCount(messages) : null,
-    );
-    const note = { sending, failure: null };
+    if (empty || stored.busy) return "refused";
+    const outgoing: OutgoingMessage = { ...message, id: outgoingId(), text };
+    const { id, session: known, sending: alreadySending } = activeChat(stored);
+    const sending = sendingFrom(outgoing);
+    const note = { sending: [...alreadySending, sending], failure: null };
     const title = chatTitle(text);
     change({
       busy: true,
@@ -259,11 +286,11 @@ export function chatStore<Card>(
         started(id, { session, title }, sending);
       }
       await connection.sendMessage(session, outgoing);
-      sent(session);
-      return true;
+      sent(session, outgoing.id);
+      return "sent";
     } catch (error) {
-      failed(id, session, String(error));
-      return false;
+      failed(id, session, outgoing.id, String(error));
+      return "failed";
     }
   }
 

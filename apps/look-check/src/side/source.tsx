@@ -80,7 +80,7 @@ function serverFor(connection: ChatConnection<never>): Window["sourceServer"] {
         ),
       ),
     startChat: () => connection.startChat(),
-    sendToChat: () => connection.sendMessage("", { text: "" }),
+    sendToChat: () => connection.sendMessage("", { id: "", text: "" }),
     readReader: () => Promise.resolve(quietReader),
   };
 }

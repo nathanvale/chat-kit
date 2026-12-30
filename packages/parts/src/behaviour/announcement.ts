@@ -76,8 +76,7 @@ type Heard = {
   readonly id: string;
   readonly ids: Set<string>;
   loaded: boolean;
-  sending: boolean;
-  questionMayBeOld: boolean;
+  sendingIds: readonly string[];
   waiting: readonly string[];
 };
 
@@ -103,8 +102,7 @@ function heardFrom<Card>(chat: Chat<Card>): Heard {
     id: chat.id,
     ids: new Set(idsIn(chat.messages)),
     loaded: savedMessages(chat).length > 0,
-    sending: chat.sending !== null,
-    questionMayBeOld: false,
+    sendingIds: chat.sending.map(({ id }) => id),
     waiting: [],
   };
 }
@@ -112,24 +110,24 @@ function heardFrom<Card>(chat: Chat<Card>): Heard {
 function hearHistory<Card>(heard: Heard, chat: Chat<Card>): void {
   const saved = savedMessages(chat);
   if (heard.loaded || saved.length === 0) return;
-  const arrived =
-    heard.sending && chat.sending === null && chat.failure === null;
-  const question = saved.findLastIndex(({ kind }) => kind === "asked");
-  for (const id of idsIn(arrived ? saved.slice(0, question + 1) : saved)) {
-    heard.ids.add(id);
-  }
+  const waiting = new Set(heard.sendingIds);
+  const question =
+    waiting.size === 0
+      ? -1
+      : saved.findIndex(
+          (message) =>
+            message.kind === "asked" &&
+            message.sentId !== undefined &&
+            waiting.has(message.sentId),
+        );
+  const history = question >= 0 ? saved.slice(0, question + 1) : saved;
+  for (const id of idsIn(history)) heard.ids.add(id);
   heard.loaded = true;
-  heard.questionMayBeOld = arrived;
 }
 
 function hearNew<Card>(heard: Heard, chat: Chat<Card>): void {
-  heard.sending = chat.sending !== null;
-  if (heard.sending) heard.questionMayBeOld = false;
+  heard.sendingIds = chat.sending.map(({ id }) => id);
   const fresh = newMessagesFrom(heard.ids, oneContentEach(chat.messages));
-  if (heard.questionMayBeOld && fresh.some(({ kind }) => kind === "asked")) {
-    heard.questionMayBeOld = false;
-    heard.waiting = [];
-  }
   const ids = fresh.map(({ id }) => id);
   for (const id of ids) heard.ids.add(id);
   heard.waiting = [...heard.waiting, ...ids];
