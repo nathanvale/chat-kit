@@ -236,9 +236,18 @@ test("the staged Fallow gate refuses a remote main that shares no history", asyn
   expect(guide.printed, rerun).toContain("shares no history");
 }, 60_000);
 
-test("the Fallow gate command prints its usage for an unknown option", async () => {
-  const print = await gateFunction("printFallowGate");
-  const { result, said } = await print(["--unknown"], repositoryRoot());
-  expect(result, rerun).toBe(2);
+test("the Fallow gate command prints its usage for an unknown option", () => {
+  const refused = Bun.spawnSync(
+    [process.execPath, "--no-install", gateScript, "--unknown"],
+    {
+      cwd: repositoryRoot(),
+      env: gitEnvironment(process.env),
+      stdout: "pipe",
+      stderr: "pipe",
+      timeout: 20_000,
+    },
+  );
+  const said = refused.stderr.toString();
+  expect(refused.exitCode, `${said}\n${rerun}`).toBe(2);
   expect(said, rerun).toContain("Usage: bun run quality:fallow:gate");
-});
+}, 30_000);
