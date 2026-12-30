@@ -4,7 +4,13 @@
   "tasks": {
     "test": {
       "dependsOn": ["$TURBO_EXTENDS$", "^build"],
-      "inputs": ["$TURBO_EXTENDS$", "$TURBO_ROOT$/scripts/**"]
+      "inputs": [
+        "$TURBO_EXTENDS$",
+        "$TURBO_ROOT$/scripts/**",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/.agents/skills/**",
+        "$TURBO_ROOT$/.changeset/**"
+      ]
     }
   }
 }
