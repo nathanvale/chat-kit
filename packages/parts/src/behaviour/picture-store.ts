@@ -36,13 +36,18 @@ type TakenPicture =
   | { readonly kind: "still-adding" }
   | { readonly kind: "taken"; readonly picture: ReadyPicture };
 
+export type PutBackResult =
+  | { readonly kind: "none" }
+  | { readonly kind: "put-back" }
+  | { readonly kind: "not-put-back"; readonly file: File };
+
 export type PictureActions = {
   readonly add: (file: File) => Promise<void>;
   readonly paste: (event: PicturePaste) => void;
   readonly pasteFromClipboard: () => Promise<void>;
   readonly remove: () => void;
   readonly take: () => TakenPicture;
-  readonly putBack: () => void;
+  readonly putBack: () => PutBackResult;
 };
 
 type PictureTools = {
@@ -168,14 +173,16 @@ export const pictureStore = (tools: PictureTools): PictureStore => {
     return picture === null ? { kind: "none" } : { kind: "taken", picture };
   };
 
-  const putBack = (): void => {
-    if (sending === null) return;
+  const putBack = (): PutBackResult => {
+    if (sending === null) return { kind: "none" };
     const picture = sending;
     sending = null;
     if (state.kind === "adding" || heldPicture(state) !== null) {
-      return forget(picture);
+      forget(picture);
+      return { kind: "not-put-back", file: picture.file };
     }
     show({ kind: "failed-to-send", picture });
+    return { kind: "put-back" };
   };
 
   return {

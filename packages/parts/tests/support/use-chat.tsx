@@ -6,6 +6,7 @@ import {
   type FakeConnection,
   type FakeConnectionOptions,
   fakeConnection,
+  type SendResult,
   useChat,
 } from "../../src";
 import type { BrowserPage } from "./browser-page";
@@ -84,7 +85,7 @@ export function sending(
   shown: Shown,
   message: Parameters<ChatState<PlantCard>["send"]>[0],
 ) {
-  const answers: boolean[] = [];
+  const answers: SendResult[] = [];
   return {
     answers,
     asked: page.settle(() => {
@@ -100,7 +101,7 @@ export async function sendInChat(
   page: BrowserPage,
   shown: Shown,
   message: Parameters<ChatState<PlantCard>["send"]>[0],
-): Promise<readonly boolean[]> {
+): Promise<readonly SendResult[]> {
   const { answers, asked } = sending(page, shown, message);
   await asked;
   await shown.pass(2 * pace);

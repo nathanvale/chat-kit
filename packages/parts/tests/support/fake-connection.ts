@@ -40,9 +40,12 @@ export async function startedChat(fixture: Fixture): Promise<string> {
 export async function send(
   fixture: Fixture,
   session: string,
-  message: OutgoingMessage,
+  message: Omit<OutgoingMessage, "id"> & { readonly id?: string },
 ): Promise<void> {
-  await arrived(fixture, fixture.connection.sendMessage(session, message));
+  await arrived(
+    fixture,
+    fixture.connection.sendMessage(session, { id: "msg-test", ...message }),
+  );
 }
 
 export function follow(

@@ -296,7 +296,9 @@ describe("going offline and online", () => {
       offline,
     );
     expect(
-      await connection.sendMessage(session, { text: "Shade?" }).catch(String),
+      await connection
+        .sendMessage(session, { id: "msg-1", text: "Shade?" })
+        .catch(String),
       rerun,
     ).toContain(offline);
     expect(await snapshotOf(fixture, session).catch(String), rerun).toContain(
@@ -313,7 +315,10 @@ describe("going offline and online", () => {
   test("a message on its way is lost even if the connection is back", async () => {
     const fixture = gardenConnection({ replies: [[]] });
     const session = await startedChat(fixture);
-    const sent = fixture.connection.sendMessage(session, { text: "Shade?" });
+    const sent = fixture.connection.sendMessage(session, {
+      id: "msg-1",
+      text: "Shade?",
+    });
     fixture.connection.goOffline();
     fixture.connection.goOnline();
     expect(await arrived(fixture, sent).catch(String), rerun).toContain(
@@ -380,7 +385,8 @@ describe("what a person sends is kept whole", () => {
       },
     });
     const session = await startedChat(fixture);
-    const message = {
+    const message: OutgoingMessage = {
+      id: "msg-1",
       text: "These seeds",
       picture: seedPicture(),
       answer: { card: "bed", choice: "north" },
@@ -390,6 +396,7 @@ describe("what a person sends is kept whole", () => {
     const [asked] = (await snapshotOf(fixture, session)).messages;
     expect(asked, rerun).toMatchObject({
       kind: "asked",
+      sentId: "msg-1",
       answer: { card: "bed", choice: "north" },
       content: [
         { kind: "words", text: "These seeds" },

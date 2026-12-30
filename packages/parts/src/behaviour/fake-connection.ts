@@ -400,6 +400,7 @@ export function fakeConnection<Card>(
           ...messages,
           askedMessage({
             id: messageId(chat),
+            sentId: message.id,
             text: message.text,
             ...(picture === undefined ? {} : { picture }),
             ...(message.answer === undefined ? {} : { answer: message.answer }),

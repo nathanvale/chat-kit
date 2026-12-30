@@ -166,6 +166,29 @@ describe("chat status", () => {
     ).toEqual(["Dig here."]);
   });
 
+  test(`a screen that starts with a message still waiting says only the reply to it (${rerun})`, async () => {
+    const mine = asked("waiting-1", "Will mint grow?");
+    const spoken = await announcementsFor([
+      {
+        chat: {
+          ...gardenChat([{ ...mine, sending: true }]),
+          sending: [{ id: "sent-1", text: "Will mint grow?" }],
+        },
+        working: true,
+      },
+      {
+        chat: gardenChat([
+          question,
+          said("Old words."),
+          { ...mine, id: "saved-1", sentId: "sent-1" },
+          reply("reply-2", words("words-2", "Mint grows here.")),
+        ]),
+        working: false,
+      },
+    ]);
+    expect(spoken).toEqual(["Mint grows here."]);
+  });
+
   test(`a failed send is said (${rerun})`, async () => {
     const spoken = await announcementsFor([
       { chat: gardenChat([question]), working: false },
