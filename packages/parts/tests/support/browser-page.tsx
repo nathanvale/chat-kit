@@ -22,6 +22,8 @@ const pageNames = [
 export type ScrollPage = {
   readonly observed: readonly Element[];
   readonly setHeight: (scrollHeight: number) => void;
+  readonly setClientHeight: (clientHeight: number) => void;
+  readonly advance: (milliseconds: number) => void;
   readonly notifyResize: () => void;
   readonly deferSmoothScroll: (defer: boolean) => void;
   readonly restore: () => void;
@@ -35,6 +37,8 @@ export function installScrollSupport(
   },
 ): ScrollPage {
   let scrollHeight = sizes.scrollHeight;
+  let clientHeight = sizes.clientHeight;
+  let now = 0;
   let deferSmooth = false;
   const observed: Element[] = [];
   const observers = new Map<ResizeObserver, ResizeObserverCallback>();
@@ -59,6 +63,10 @@ export function installScrollSupport(
     configurable: true,
     value: () => [],
   });
+  Object.defineProperty(page.window.performance, "now", {
+    configurable: true,
+    value: () => now,
+  });
   Object.defineProperty(page.window.HTMLElement.prototype, "scrollHeight", {
     configurable: true,
     get() {
@@ -68,7 +76,7 @@ export function installScrollSupport(
   Object.defineProperty(page.window.HTMLElement.prototype, "clientHeight", {
     configurable: true,
     get() {
-      return sizes.clientHeight;
+      return clientHeight;
     },
   });
   Object.defineProperty(page.window.HTMLElement.prototype, "scrollTo", {
@@ -92,6 +100,12 @@ export function installScrollSupport(
     observed,
     setHeight: (nextHeight) => {
       scrollHeight = nextHeight;
+    },
+    setClientHeight: (nextClientHeight) => {
+      clientHeight = nextClientHeight;
+    },
+    advance: (milliseconds) => {
+      now += milliseconds;
     },
     notifyResize: () => {
       for (const [observer, callback] of observers) {
