@@ -142,123 +142,131 @@ async function deliverScrollReport(run: SequenceRun) {
   run.unreportedScroll = false;
 }
 
-async function applyAction(run: SequenceRun, action: FollowAction) {
-  const { page, scroll, box, messages, reader } = run;
-  switch (action) {
-    case "move-far":
-    case "nudge": {
-      const delta = action === "move-far" ? 300 : 20;
-      box.dispatchEvent(new page.window.Event("wheel", { bubbles: true }));
-      box.scrollTop = Math.max(0, box.scrollTop - delta);
-      readerMovedUp(reader, delta);
-      run.unreportedScroll = true;
-      return;
-    }
-    case "step-down": {
-      if (run.unreportedScroll) await deliverScrollReport(run);
-      const delta = 80;
-      box.dispatchEvent(new page.window.Event("wheel", { bubbles: true }));
-      box.scrollTop = Math.min(endOf(reader.height), box.scrollTop + delta);
-      readerMovedDown(reader, delta);
-      await deliverScrollReport(run);
-      return;
-    }
-    case "climb-run": {
-      for (let count = 0; count < 5; count += 1) {
-        box.dispatchEvent(new page.window.Event("wheel", { bubbles: true }));
-        box.scrollTop = Math.max(0, box.scrollTop - 15);
-        readerMovedUp(reader, 15);
-        reader.height += 150;
-        scroll.setHeight(reader.height);
-        run.step += 1;
-        await page.draw(renderThread(messages, run.step));
-        if (reader.following) reader.place = endOf(reader.height);
-        run.unreportedScroll = false;
-      }
-      return;
-    }
-    case "grow-effect": {
-      threadGrew(reader, 300);
-      scroll.setHeight(reader.height);
-      run.step += 1;
-      await page.draw(renderThread(messages, run.step));
-      run.unreportedScroll = false;
-      return;
-    }
-    case "grow-resize": {
-      threadGrew(reader, 250);
-      scroll.setHeight(reader.height);
-      await page.settle(() => {
-        scroll.notifyResize();
-      });
-      run.unreportedScroll = false;
-      return;
-    }
-    case "shrink": {
-      if (run.unreportedScroll) await deliverScrollReport(run);
-      reader.height = Math.max(800, reader.height - 200);
-      scroll.setHeight(reader.height);
-      const clamped = Math.min(box.scrollTop, endOf(reader.height));
-      const wasClamped = clamped < box.scrollTop - 1;
-      box.scrollTop = clamped;
-      if (
-        !reader.following &&
-        wasClamped &&
-        endOf(reader.height) - clamped <= followSlack
-      ) {
-        reader.following = true;
-        reader.climbed = 0;
-      }
-      reader.place = reader.following ? endOf(reader.height) : clamped;
-      await page.settle(() => {
-        scroll.notifyResize();
-      });
-      return;
-    }
-    case "scroll-report": {
-      await deliverScrollReport(run);
-      return;
-    }
-    case "jump": {
-      const jump = page.window.document.querySelector(
-        'button[aria-label^="Jump"]',
-      );
-      if (jump instanceof page.window.HTMLButtonElement) {
-        await page.settle(() => {
-          jump.click();
-        });
-        reader.following = true;
-        reader.climbed = 0;
-        reader.place = endOf(reader.height);
-        run.unreportedScroll = false;
-      }
-      return;
-    }
-    case "ask": {
-      reader.height += 200;
-      scroll.setHeight(reader.height);
-      run.step += 1;
-      messages.push(
-        asked(`q-${String(run.step)}`, `Question ${String(run.step)}`),
-      );
-      await page.draw(renderThread(messages, run.step));
-      reader.following = true;
-      reader.climbed = 0;
-      reader.place = endOf(reader.height);
-      run.unreportedScroll = false;
-      return;
-    }
-    case "pause": {
-      if (run.unreportedScroll) await deliverScrollReport(run);
-      scroll.advance(1100);
-      reader.climbed = 0;
-      return;
-    }
-    default: {
-      const unhandled: never = action;
-      throw new Error(`Unhandled action: ${String(unhandled)}`);
-    }
+async function applyMoveUp(run: SequenceRun, delta: number) {
+  run.box.dispatchEvent(new run.page.window.Event("wheel", { bubbles: true }));
+  run.box.scrollTop = Math.max(0, run.box.scrollTop - delta);
+  readerMovedUp(run.reader, delta);
+  run.unreportedScroll = true;
+}
+
+async function applyStepDown(run: SequenceRun) {
+  if (run.unreportedScroll) await deliverScrollReport(run);
+  const delta = 80;
+  run.box.dispatchEvent(new run.page.window.Event("wheel", { bubbles: true }));
+  run.box.scrollTop = Math.min(
+    endOf(run.reader.height),
+    run.box.scrollTop + delta,
+  );
+  readerMovedDown(run.reader, delta);
+  await deliverScrollReport(run);
+}
+
+async function applyClimbRun(run: SequenceRun) {
+  for (let count = 0; count < 5; count += 1) {
+    run.box.dispatchEvent(
+      new run.page.window.Event("wheel", { bubbles: true }),
+    );
+    run.box.scrollTop = Math.max(0, run.box.scrollTop - 15);
+    readerMovedUp(run.reader, 15);
+    run.reader.height += 150;
+    run.scroll.setHeight(run.reader.height);
+    run.step += 1;
+    await run.page.draw(renderThread(run.messages, run.step));
+    if (run.reader.following) run.reader.place = endOf(run.reader.height);
+    run.unreportedScroll = false;
   }
+}
+
+async function applyGrowEffect(run: SequenceRun) {
+  threadGrew(run.reader, 300);
+  run.scroll.setHeight(run.reader.height);
+  run.step += 1;
+  await run.page.draw(renderThread(run.messages, run.step));
+  run.unreportedScroll = false;
+}
+
+async function applyGrowResize(run: SequenceRun) {
+  threadGrew(run.reader, 250);
+  run.scroll.setHeight(run.reader.height);
+  await run.page.settle(() => {
+    run.scroll.notifyResize();
+  });
+  run.unreportedScroll = false;
+}
+
+async function applyShrink(run: SequenceRun) {
+  if (run.unreportedScroll) await deliverScrollReport(run);
+  run.reader.height = Math.max(800, run.reader.height - 200);
+  run.scroll.setHeight(run.reader.height);
+  const clamped = Math.min(run.box.scrollTop, endOf(run.reader.height));
+  const wasClamped = clamped < run.box.scrollTop - 1;
+  run.box.scrollTop = clamped;
+  if (
+    !run.reader.following &&
+    wasClamped &&
+    endOf(run.reader.height) - clamped <= followSlack
+  ) {
+    run.reader.following = true;
+    run.reader.climbed = 0;
+  }
+  run.reader.place = run.reader.following ? endOf(run.reader.height) : clamped;
+  await run.page.settle(() => {
+    run.scroll.notifyResize();
+  });
+}
+
+async function applyJump(run: SequenceRun) {
+  const jump = run.page.window.document.querySelector(
+    'button[aria-label^="Jump"]',
+  );
+  if (!(jump instanceof run.page.window.HTMLButtonElement)) return;
+  await run.page.settle(() => {
+    jump.click();
+  });
+  run.reader.following = true;
+  run.reader.climbed = 0;
+  run.reader.place = endOf(run.reader.height);
+  run.unreportedScroll = false;
+}
+
+async function applyAsk(run: SequenceRun) {
+  run.reader.height += 200;
+  run.scroll.setHeight(run.reader.height);
+  run.step += 1;
+  run.messages.push(
+    asked(`q-${String(run.step)}`, `Question ${String(run.step)}`),
+  );
+  await run.page.draw(renderThread(run.messages, run.step));
+  run.reader.following = true;
+  run.reader.climbed = 0;
+  run.reader.place = endOf(run.reader.height);
+  run.unreportedScroll = false;
+}
+
+async function applyPause(run: SequenceRun) {
+  if (run.unreportedScroll) await deliverScrollReport(run);
+  run.scroll.advance(1100);
+  run.reader.climbed = 0;
+}
+
+const actionHandlers: Readonly<
+  Record<FollowAction, (run: SequenceRun) => Promise<void>>
+> = {
+  "move-far": (run) => applyMoveUp(run, 300),
+  nudge: (run) => applyMoveUp(run, 20),
+  "step-down": applyStepDown,
+  "climb-run": applyClimbRun,
+  "grow-effect": applyGrowEffect,
+  "grow-resize": applyGrowResize,
+  shrink: applyShrink,
+  "scroll-report": deliverScrollReport,
+  jump: applyJump,
+  ask: applyAsk,
+  pause: applyPause,
+};
+
+async function applyAction(run: SequenceRun, action: FollowAction) {
+  await actionHandlers[action](run);
 }
 
 describe("thread follow generated sequences", () => {
