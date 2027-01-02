@@ -25,6 +25,7 @@ const actions = [
   "nudge",
   "step-down",
   "climb-run",
+  "small-climb-run",
   "grow-effect",
   "grow-resize",
   "shrink",
@@ -104,7 +105,7 @@ function readerMovedUp(reader: ReaderState, delta: number) {
       reader.following = false;
       reader.climbed = 0;
     }
-  } else if (endOf(reader.height) - reader.place <= followSlack) {
+  } else if (endOf(reader.height) - reader.place <= 1) {
     reader.following = true;
     reader.climbed = 0;
   }
@@ -161,14 +162,14 @@ async function applyStepDown(run: SequenceRun) {
   await deliverScrollReport(run);
 }
 
-async function applyClimbRun(run: SequenceRun) {
+async function runClimb(run: SequenceRun, growth: number) {
   for (let count = 0; count < 5; count += 1) {
     run.box.dispatchEvent(
       new run.page.window.Event("wheel", { bubbles: true }),
     );
     run.box.scrollTop = Math.max(0, run.box.scrollTop - 15);
     readerMovedUp(run.reader, 15);
-    run.reader.height += 150;
+    run.reader.height += growth;
     run.scroll.setHeight(run.reader.height);
     run.step += 1;
     await run.page.draw(renderThread(run.messages, run.step));
@@ -255,7 +256,8 @@ const actionHandlers: Readonly<
   "move-far": (run) => applyMoveUp(run, 300),
   nudge: (run) => applyMoveUp(run, 20),
   "step-down": applyStepDown,
-  "climb-run": applyClimbRun,
+  "climb-run": (run) => runClimb(run, 150),
+  "small-climb-run": (run) => runClimb(run, 20),
   "grow-effect": applyGrowEffect,
   "grow-resize": applyGrowResize,
   shrink: applyShrink,

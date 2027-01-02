@@ -273,7 +273,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     expect(jumpArrow(page), rerun).toBeNull();
   });
 
-  test(`S10: a nudge up while not following with growth in between does not turn following on (${rerun})`, async () => {
+  test(`S10: a nudge up while not following without growth does not turn following on (${rerun})`, async () => {
     const withCard: readonly ChatMessage<SeedCard>[] = [
       ...initialMessages,
       reply("r-2", seedCard("card-1", "Mint")),
@@ -290,7 +290,6 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     });
     expect(box.dataset.following, rerun).toBe("false");
 
-    scroll.setHeight(2100);
     wheelStep(box, -30);
     await page.settle(() => {
       box.dispatchEvent(new page.window.Event("scroll"));
@@ -298,6 +297,72 @@ describe("thread follow small steps, taller viewport and base rules", () => {
 
     expect(box.dataset.following, rerun).toBe("false");
     expect(box.scrollTop, rerun).toBe(1370);
+  });
+
+  test(`S10: climbing past followSlack with small growths stays away on the next small step up (${rerun})`, async () => {
+    let height = 1800;
+    await page.draw(renderThread(initialMessages, "step-0"));
+    const box = threadBox();
+    expect(box.scrollTop, rerun).toBe(1400);
+
+    for (let step = 1; step <= 4; step += 1) {
+      wheelStep(box, -15);
+      height += 20;
+      scroll.setHeight(height);
+      await page.draw(renderThread(initialMessages, `small-${String(step)}`));
+      expect(box.dataset.following, rerun).toBe("true");
+    }
+
+    const leftAt = box.scrollTop - 15;
+    wheelStep(box, -15);
+    height += 20;
+    scroll.setHeight(height);
+    await page.draw(renderThread(initialMessages, "small-5"));
+
+    expect(box.dataset.following, rerun).toBe("false");
+    expect(box.scrollTop, rerun).toBe(leftAt);
+
+    const nextTop = leftAt - 10;
+    wheelStep(box, -10);
+    await page.settle(() => {
+      box.dispatchEvent(new page.window.Event("scroll"));
+    });
+
+    expect(box.dataset.following, rerun).toBe("false");
+    expect(box.scrollTop, rerun).toBe(nextTop);
+
+    height += 20;
+    scroll.setHeight(height);
+    await page.draw(renderThread(initialMessages, "small-6"));
+
+    expect(box.dataset.following, rerun).toBe("false");
+    expect(box.scrollTop, rerun).toBe(nextTop);
+    expect(jumpArrow(page)?.getAttribute("aria-label"), rerun).toBe(
+      "Jump to the new reply",
+    );
+  });
+
+  test(`S10: shrinking while away to the exact end with a recent reader move follows again (${rerun})`, async () => {
+    await page.draw(renderThread(initialMessages, "step-0"));
+    const box = threadBox();
+    expect(box.scrollTop, rerun).toBe(1400);
+
+    wheelStep(box, -400);
+    await page.settle(() => {
+      box.dispatchEvent(new page.window.Event("scroll"));
+    });
+    expect(box.dataset.following, rerun).toBe("false");
+    expect(box.scrollTop, rerun).toBe(1000);
+
+    scroll.setHeight(1200);
+    box.scrollTop = 800;
+    await page.settle(() => {
+      box.dispatchEvent(new page.window.Event("scroll"));
+    });
+
+    expect(box.dataset.following, rerun).toBe("true");
+    expect(box.scrollTop, rerun).toBe(800);
+    expect(jumpArrow(page), rerun).toBeNull();
   });
 
   test(`S10: text growth alone does not start the just-grew guard for later scroll reports (${rerun})`, async () => {

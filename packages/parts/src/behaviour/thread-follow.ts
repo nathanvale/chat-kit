@@ -49,7 +49,12 @@ function resolveMoveUp(input: {
   readonly recentReaderMove: boolean;
 }): { readonly following: boolean; readonly climbed: number } {
   if (!input.following) {
-    return { following: threadFollow(input.thread), climbed: 0 };
+    return {
+      following: input.recentReaderMove
+        ? atEnd(input.thread)
+        : threadFollow(input.thread),
+      climbed: 0,
+    };
   }
   const end = beforeGrowthEnd(input.thread, input.lastHeight);
   const stepUp = Math.max(
