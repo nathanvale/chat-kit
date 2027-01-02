@@ -21,6 +21,9 @@ const pageNames = [
 
 export type ScrollPage = {
   readonly observed: readonly Element[];
+  readonly setHeight: (scrollHeight: number) => void;
+  readonly notifyResize: () => void;
+  readonly setSmooth: (deferSmooth: boolean) => void;
   readonly restore: () => void;
 };
 
@@ -31,17 +34,25 @@ export function installScrollSupport(
     clientHeight: 400,
   },
 ): ScrollPage {
+  let scrollHeight = sizes.scrollHeight;
+  let deferSmooth = false;
   const observed: Element[] = [];
+  const observers = new Map<ResizeObserver, ResizeObserverCallback>();
   const savedResizeObserver = globalThis.ResizeObserver;
   Object.defineProperty(globalThis, "ResizeObserver", {
     configurable: true,
     writable: true,
     value: class {
+      constructor(callback: ResizeObserverCallback) {
+        observers.set(this, callback);
+      }
       observe(target: Element) {
         observed.push(target);
       }
       unobserve() {}
-      disconnect() {}
+      disconnect() {
+        observers.delete(this);
+      }
     },
   });
   Object.defineProperty(page.window.document, "elementsFromPoint", {
@@ -51,7 +62,7 @@ export function installScrollSupport(
   Object.defineProperty(page.window.HTMLElement.prototype, "scrollHeight", {
     configurable: true,
     get() {
-      return sizes.scrollHeight;
+      return scrollHeight;
     },
   });
   Object.defineProperty(page.window.HTMLElement.prototype, "clientHeight", {
@@ -63,6 +74,13 @@ export function installScrollSupport(
   Object.defineProperty(page.window.HTMLElement.prototype, "scrollTo", {
     configurable: true,
     value(this: HTMLElement, options?: ScrollToOptions | number, y?: number) {
+      if (
+        deferSmooth &&
+        typeof options === "object" &&
+        options.behavior === "smooth"
+      ) {
+        return;
+      }
       const top = typeof options === "number" ? (y ?? 0) : (options?.top ?? 0);
       this.scrollTop = Math.min(
         top,
@@ -72,7 +90,19 @@ export function installScrollSupport(
   });
   return {
     observed,
+    setHeight: (nextHeight) => {
+      scrollHeight = nextHeight;
+    },
+    notifyResize: () => {
+      for (const [observer, callback] of observers) {
+        callback([], observer);
+      }
+    },
+    setSmooth: (nextDeferSmooth) => {
+      deferSmooth = nextDeferSmooth;
+    },
     restore: () => {
+      observers.clear();
       if (savedResizeObserver === undefined) {
         Reflect.deleteProperty(globalThis, "ResizeObserver");
       } else {

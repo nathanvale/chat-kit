@@ -10,12 +10,21 @@ import { focusById } from "./focus";
 
 const followSlack = 60;
 
+type ScrollSource = "scroll" | "growth";
+
+function maxScrollTop(box: {
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
+}): number {
+  return Math.max(0, box.scrollHeight - box.clientHeight);
+}
+
 function threadFollow(box: {
   readonly scrollHeight: number;
   readonly scrollTop: number;
   readonly clientHeight: number;
 }): boolean {
-  return box.scrollHeight - box.scrollTop - box.clientHeight <= followSlack;
+  return maxScrollTop(box) - box.scrollTop <= followSlack;
 }
 
 function stillMotion(): boolean {
@@ -119,12 +128,18 @@ export function useThreadFollow(
   const end = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const lastTop = useRef(0);
+  const lastEnd = useRef(0);
   const restored = useRef("");
   const seen = useRef({ growth: "", restart: "" });
   const [away, setAway] = useState(false);
   const [fresh, setFresh] = useState(false);
   const readerMovedAt = useReaderMoves();
   const grewAt = useRef(Number.NEGATIVE_INFINITY);
+
+  function recordPosition(thread: HTMLElement) {
+    lastTop.current = thread.scrollTop;
+    lastEnd.current = maxScrollTop(thread);
+  }
 
   function follow(on: boolean) {
     following.current = on;
@@ -136,6 +151,7 @@ export function useThreadFollow(
     const thread = box.current;
     if (thread === null) return;
     thread.scrollTo({ top: thread.scrollHeight, behavior });
+    recordPosition(thread);
   }
 
   function restoredPlace(thread: HTMLElement): boolean {
@@ -149,7 +165,7 @@ export function useThreadFollow(
     restored.current = place;
     delete thread.dataset.settling;
     thread.scrollTo({ top, behavior: "instant" });
-    lastTop.current = thread.scrollTop;
+    recordPosition(thread);
     follow(thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 1);
     setAway(!threadFollow(thread));
     return true;
@@ -177,7 +193,7 @@ export function useThreadFollow(
           ),
           behavior: "instant",
         });
-        lastTop.current = thread.scrollTop;
+        recordPosition(thread);
         setAway(!threadFollow(thread));
         const giveUp = window.setTimeout(() => {
           restored.current = place;
@@ -198,6 +214,10 @@ export function useThreadFollow(
       seen.current.restart === restart && seen.current.growth !== growth;
     seen.current = { growth, restart };
     if (growth.length === 0) return;
+    if (grew) {
+      grewAt.current = performance.now();
+      syncScroll("growth");
+    }
     if (following.current) toEnd("instant");
     else if (grew) setFresh(true);
   }, [growth, restart]);
@@ -215,6 +235,7 @@ export function useThreadFollow(
       ) {
         return;
       }
+      syncScroll("growth");
       if (following.current) toEnd("instant");
       else {
         window.clearTimeout(nextFrame);
@@ -232,26 +253,33 @@ export function useThreadFollow(
     };
   }, [restart]);
 
-  function onScroll() {
+  function syncScroll(source: ScrollSource) {
     const thread = box.current;
     if (thread === null) return;
     const movedUp = thread.scrollTop < lastTop.current - 1;
     const movedDown = thread.scrollTop > lastTop.current + 1;
-    const justGrew = performance.now() - grewAt.current < readerMoveWindow;
+    const duringGrowth = source === "growth";
+    const justGrew =
+      duringGrowth || performance.now() - grewAt.current < readerMoveWindow;
     if (movedUp && following.current && justGrew && !readerMovedAt.recently()) {
       toEnd("instant");
-      lastTop.current = thread.scrollTop;
       return;
     }
-    lastTop.current = thread.scrollTop;
-    if (movedUp) follow(threadFollow(thread));
+    const beforeGrowthEnd = Math.min(maxScrollTop(thread), lastEnd.current);
+    recordPosition(thread);
+    if (movedUp) follow(beforeGrowthEnd - thread.scrollTop <= followSlack);
     else if (movedDown) {
       follow(following.current || threadFollow(thread));
     }
     setAway(!following.current);
     if (following.current) setFresh(false);
+    if (duringGrowth && (following.current || (!movedUp && !movedDown))) return;
     if (restored.current !== place) return;
     window.sessionStorage.setItem(placeKey(place), savedPlace(thread));
+  }
+
+  function onScroll() {
+    syncScroll("scroll");
   }
 
   function onPress(event: MouseEvent) {
