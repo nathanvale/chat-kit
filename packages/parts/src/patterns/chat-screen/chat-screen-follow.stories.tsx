@@ -269,11 +269,11 @@ export const ScrollUpAsNewTextArrives: Story = {
     box.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
     box.scrollTop = 400;
     show({ step: "Checking the soil." });
+    await screen.findByRole("button", { name: "Jump to the new reply" });
+    await motionDone();
     await expect(
-      await screen.findByRole("button", { name: "Jump to the new reply" }),
+      screen.getByRole("button", { name: "Jump to the new reply" }),
     ).toBeVisible();
-    await nextFrame();
-    await nextFrame();
     await expect(thread().scrollTop).toBe(400);
   },
 };
