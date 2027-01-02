@@ -142,7 +142,7 @@ async function deliverScrollReport(run: SequenceRun) {
   run.unreportedScroll = false;
 }
 
-async function applyMoveUp(run: SequenceRun, delta: number) {
+function applyMoveUp(run: SequenceRun, delta: number) {
   run.box.dispatchEvent(new run.page.window.Event("wheel", { bubbles: true }));
   run.box.scrollTop = Math.max(0, run.box.scrollTop - delta);
   readerMovedUp(run.reader, delta);
@@ -250,7 +250,7 @@ async function applyPause(run: SequenceRun) {
 }
 
 const actionHandlers: Readonly<
-  Record<FollowAction, (run: SequenceRun) => Promise<void>>
+  Record<FollowAction, (run: SequenceRun) => Promise<void> | void>
 > = {
   "move-far": (run) => applyMoveUp(run, 300),
   nudge: (run) => applyMoveUp(run, 20),
