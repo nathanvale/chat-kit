@@ -340,7 +340,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     const jump = jumpButton(page);
     if (jump === null) throw new Error(`Expected Jump arrow. ${rerun}`);
 
-    scroll.setSmooth(true);
+    scroll.deferSmoothScroll(true);
     await page.settle(() => {
       jump.click();
     });

@@ -23,7 +23,7 @@ export type ScrollPage = {
   readonly observed: readonly Element[];
   readonly setHeight: (scrollHeight: number) => void;
   readonly notifyResize: () => void;
-  readonly setSmooth: (deferSmooth: boolean) => void;
+  readonly deferSmoothScroll: (defer: boolean) => void;
   readonly restore: () => void;
 };
 
@@ -98,7 +98,7 @@ export function installScrollSupport(
         callback([], observer);
       }
     },
-    setSmooth: (nextDeferSmooth) => {
+    deferSmoothScroll: (nextDeferSmooth) => {
       deferSmooth = nextDeferSmooth;
     },
     restore: () => {

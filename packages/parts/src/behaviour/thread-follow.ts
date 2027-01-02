@@ -267,13 +267,14 @@ export function useThreadFollow(
     }
     const beforeGrowthEnd = Math.min(maxScrollTop(thread), lastEnd.current);
     recordPosition(thread);
+    if (duringGrowth && !movedUp && !movedDown) return;
     if (movedUp) follow(beforeGrowthEnd - thread.scrollTop <= followSlack);
     else if (movedDown) {
       follow(following.current || threadFollow(thread));
     }
     setAway(!following.current);
     if (following.current) setFresh(false);
-    if (duringGrowth && (following.current || (!movedUp && !movedDown))) return;
+    if (duringGrowth && following.current) return;
     if (restored.current !== place) return;
     window.sessionStorage.setItem(placeKey(place), savedPlace(thread));
   }
