@@ -12,6 +12,7 @@ import {
   gardenWords,
   reply,
   type SeedCard,
+  seedCard,
   words,
 } from "./support/chat-messages";
 
@@ -25,7 +26,12 @@ type ThreadState = {
   readonly state?: string;
   readonly step?: string | null;
   readonly missing?: { readonly onNew: () => void };
+  readonly drawCard?: () => ReturnType<typeof gardenButton>;
 };
+
+function gardenButton() {
+  return <button type="button">Inspect soil</button>;
+}
 
 function renderThread(state: ThreadState) {
   const base = gardenChat(state.messages);
@@ -45,7 +51,7 @@ function renderThread(state: ThreadState) {
       onSend={() => {}}
       onAsk={() => {}}
       ideas={[]}
-      drawCard={() => undefined}
+      drawCard={state.drawCard ?? (() => undefined)}
       missing={state.missing}
     />
   );
@@ -347,6 +353,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     expect(box.scrollTop, rerun).toBe(400);
     expect(box.dataset.following, rerun).toBe("true");
 
+    box.scrollTop = 900;
     scroll.setHeight(2600);
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "c" }),
@@ -354,6 +361,78 @@ describe("thread follow when growth arrives before a scroll report", () => {
     expect(box.dataset.following, rerun).toBe("true");
     expect(box.scrollTop, rerun).toBe(2200);
     expect(jumpButton(page), rerun).toBeNull();
+  });
+
+  test(`S6: a scroll report part way through a smooth jump keeps following (${rerun})`, async () => {
+    await page.draw(
+      renderThread({ session: "shade", messages: initialMessages, step: "a" }),
+    );
+    const box = threadBox();
+
+    wheelUp(box, 400);
+    scroll.setHeight(2200);
+    await page.draw(
+      renderThread({ session: "shade", messages: initialMessages, step: "b" }),
+    );
+    const jump = jumpButton(page);
+    if (jump === null) throw new Error(`Expected Jump arrow. ${rerun}`);
+
+    scroll.deferSmoothScroll(true);
+    await page.settle(() => {
+      jump.click();
+    });
+    box.scrollTop = 900;
+    await page.settle(() => {
+      box.dispatchEvent(new page.window.Event("scroll"));
+    });
+
+    expect(box.dataset.following, rerun).toBe("true");
+    expect(jumpButton(page), rerun).toBeNull();
+  });
+
+  test(`S2: growth without scroll movement does not show Jump or overwrite saved place (${rerun})`, async () => {
+    const withCard: readonly ChatMessage<SeedCard>[] = [
+      ...initialMessages,
+      reply("r-2", seedCard("card-1", "Mint")),
+    ];
+    await page.draw(
+      renderThread({
+        session: "shade",
+        messages: withCard,
+        step: "a",
+        drawCard: gardenButton,
+      }),
+    );
+    const box = threadBox();
+    const button = box.querySelector("button");
+    if (!(button instanceof page.window.HTMLButtonElement)) {
+      throw new Error(`No button inside thread. ${rerun}`);
+    }
+
+    await page.settle(() => {
+      button.click();
+    });
+    expect(box.dataset.following, rerun).toBe("false");
+    expect(jumpButton(page), rerun).toBeNull();
+
+    scroll.setHeight(1830);
+    await page.draw(
+      renderThread({
+        session: "shade",
+        messages: withCard,
+        step: "b",
+        drawCard: gardenButton,
+      }),
+    );
+
+    expect(
+      jumpButton(page)?.getAttribute("aria-label") ?? null,
+      rerun,
+    ).toBeNull();
+    expect(
+      page.window.sessionStorage.getItem("thread-place:shade"),
+      rerun,
+    ).toBeNull();
   });
 
   test(`S7: restoring a saved place and showing a missing chat behave as today (${rerun})`, async () => {
