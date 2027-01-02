@@ -313,30 +313,28 @@ describe("thread follow small steps, taller viewport and base rules", () => {
       expect(box.dataset.following, rerun).toBe("true");
     }
 
-    const leftAt = box.scrollTop - 15;
     wheelStep(box, -15);
     height += 20;
     scroll.setHeight(height);
     await page.draw(renderThread(initialMessages, "small-5"));
 
     expect(box.dataset.following, rerun).toBe("false");
-    expect(box.scrollTop, rerun).toBe(leftAt);
+    expect(box.scrollTop, rerun).toBe(1465);
 
-    const nextTop = leftAt - 10;
     wheelStep(box, -10);
     await page.settle(() => {
       box.dispatchEvent(new page.window.Event("scroll"));
     });
 
     expect(box.dataset.following, rerun).toBe("false");
-    expect(box.scrollTop, rerun).toBe(nextTop);
+    expect(box.scrollTop, rerun).toBe(1455);
 
     height += 20;
     scroll.setHeight(height);
     await page.draw(renderThread(initialMessages, "small-6"));
 
     expect(box.dataset.following, rerun).toBe("false");
-    expect(box.scrollTop, rerun).toBe(nextTop);
+    expect(box.scrollTop, rerun).toBe(1455);
     expect(jumpArrow(page)?.getAttribute("aria-label"), rerun).toBe(
       "Jump to the new reply",
     );
@@ -363,6 +361,33 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     expect(box.dataset.following, rerun).toBe("true");
     expect(box.scrollTop, rerun).toBe(800);
     expect(jumpArrow(page), rerun).toBeNull();
+  });
+
+  test(`S10: a move up while not following without a recent reader move follows within followSlack (${rerun})`, async () => {
+    const withCard: readonly ChatMessage<SeedCard>[] = [
+      ...initialMessages,
+      reply("r-2", seedCard("card-1", "Mint")),
+    ];
+    await page.draw(renderThread(withCard, "step-0", gardenButton));
+    const box = threadBox();
+    const button = box.querySelector("button");
+    if (!(button instanceof page.window.HTMLButtonElement)) {
+      throw new Error(`No button inside thread. ${rerun}`);
+    }
+
+    await page.settle(() => {
+      button.click();
+    });
+    expect(box.dataset.following, rerun).toBe("false");
+
+    scroll.advance(1100);
+    box.scrollTop = 1370;
+    await page.settle(() => {
+      box.dispatchEvent(new page.window.Event("scroll"));
+    });
+
+    expect(box.dataset.following, rerun).toBe("true");
+    expect(box.scrollTop, rerun).toBe(1370);
   });
 
   test(`S10: text growth alone does not start the just-grew guard for later scroll reports (${rerun})`, async () => {

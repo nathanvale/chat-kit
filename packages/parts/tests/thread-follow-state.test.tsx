@@ -162,7 +162,7 @@ async function applyStepDown(run: SequenceRun) {
   await deliverScrollReport(run);
 }
 
-async function runClimb(run: SequenceRun, growth: number) {
+async function applyClimbRun(run: SequenceRun, growth: number) {
   for (let count = 0; count < 5; count += 1) {
     run.box.dispatchEvent(
       new run.page.window.Event("wheel", { bubbles: true }),
@@ -256,8 +256,8 @@ const actionHandlers: Readonly<
   "move-far": (run) => applyMoveUp(run, 300),
   nudge: (run) => applyMoveUp(run, 20),
   "step-down": applyStepDown,
-  "climb-run": (run) => runClimb(run, 150),
-  "small-climb-run": (run) => runClimb(run, 20),
+  "climb-run": (run) => applyClimbRun(run, 150),
+  "small-climb-run": (run) => applyClimbRun(run, 20),
   "grow-effect": applyGrowEffect,
   "grow-resize": applyGrowResize,
   shrink: applyShrink,
