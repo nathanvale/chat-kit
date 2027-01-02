@@ -93,6 +93,49 @@ describe.each(engines)("a thread in %s", (_, launch) => {
     expect(await fromEnd()).toBeLessThanOrEqual(1);
   });
 
+  const scrollUpAndPress = async (
+    buttonName: string,
+    expectedOutput: string,
+  ) => {
+    const before = await page.evaluate((label) => {
+      const box = document.querySelector(".thread");
+      const button = [...document.querySelectorAll("button")].find(
+        (entry) => entry.textContent === label,
+      );
+      const row = document.getElementById("row-2");
+      if (
+        !(box instanceof HTMLElement) ||
+        !(button instanceof HTMLButtonElement) ||
+        row === null
+      ) {
+        throw new Error(`Missing thread, row-2, or ${label} button`);
+      }
+      box.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
+      box.scrollTop = 200;
+      const top = row.getBoundingClientRect().top;
+      button.click();
+      return top;
+    }, buttonName);
+    await settled();
+    expect(await topOf("row-2")).toBe(before);
+    await page.getByRole("button", { name: "Jump", exact: true }).waitFor();
+    expect(await page.locator("output").textContent()).toBe(expectedOutput);
+  };
+
+  inBrowser(
+    "scrolling up in the same task as Grow keeps the row in view and shows Jump",
+    async () => {
+      await scrollUpAndPress("Grow", "fresh");
+    },
+  );
+
+  inBrowser(
+    "scrolling up in the same task as Picture keeps the row in view and shows Jump",
+    async () => {
+      await scrollUpAndPress("Picture", "seen");
+    },
+  );
+
   inBrowser("a reopened chat returns to the same row", async () => {
     await scrollUp(530);
     const saved = await page.evaluate(() =>
