@@ -147,7 +147,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     ).toBe("400");
   });
 
-  test(`S3: a nudge up within followSlack before growth still follows (${rerun})`, async () => {
+  test(`a nudge up within followSlack before growth still follows (${rerun})`, async () => {
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "a" }),
     );
@@ -164,7 +164,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     expect(jumpButton(page), rerun).toBeNull();
   });
 
-  test(`S3: a move up one pixel past followSlack before growth stops following (${rerun})`, async () => {
+  test(`a move up one pixel past followSlack before growth stops following (${rerun})`, async () => {
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "a" }),
     );
@@ -183,7 +183,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     );
   });
 
-  test(`S3: a nudge up within followSlack before ResizeObserver still follows (${rerun})`, async () => {
+  test(`a nudge up within followSlack before ResizeObserver still follows (${rerun})`, async () => {
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "a" }),
     );
@@ -200,7 +200,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     expect(jumpButton(page), rerun).toBeNull();
   });
 
-  test(`S4: a move up with no reader move still follows the end (${rerun})`, async () => {
+  test(`a move up with no reader move still follows the end (${rerun})`, async () => {
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "a" }),
     );
@@ -224,7 +224,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     expect(jumpButton(page), rerun).toBeNull();
   });
 
-  test(`S5: several growths before one scroll report keep place and late report changes nothing (${rerun})`, async () => {
+  test(`several growths before one scroll report keep place and late report changes nothing (${rerun})`, async () => {
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "a" }),
     );
@@ -258,7 +258,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     ).toBe("400");
   });
 
-  test(`S5: growth to the end then move up then second growth before any scroll report keeps place (${rerun})`, async () => {
+  test(`growth to the end then move up then second growth before any scroll report keeps place (${rerun})`, async () => {
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "a" }),
     );
@@ -288,7 +288,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     ).toBe("1400");
   });
 
-  test(`S6: a new question and pressing Jump still go to the end (${rerun})`, async () => {
+  test(`a new question and pressing Jump still go to the end (${rerun})`, async () => {
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "a" }),
     );
@@ -332,7 +332,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     expect(jumpButton(page), rerun).toBeNull();
   });
 
-  test(`S6: a smooth jump to the end is not broken off by growth during it (${rerun})`, async () => {
+  test(`a smooth jump to the end is not broken off by growth during it (${rerun})`, async () => {
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "a" }),
     );
@@ -363,7 +363,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     expect(jumpButton(page), rerun).toBeNull();
   });
 
-  test(`S6: a scroll report part way through a smooth jump keeps following (${rerun})`, async () => {
+  test(`a scroll report part way through a smooth jump keeps following (${rerun})`, async () => {
     await page.draw(
       renderThread({ session: "shade", messages: initialMessages, step: "a" }),
     );
@@ -390,7 +390,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     expect(jumpButton(page), rerun).toBeNull();
   });
 
-  test(`S2: growth without scroll movement does not show Jump or overwrite saved place (${rerun})`, async () => {
+  test(`growth without scroll movement does not show Jump or overwrite saved place (${rerun})`, async () => {
     const withCard: readonly ChatMessage<SeedCard>[] = [
       ...initialMessages,
       reply("r-2", seedCard("card-1", "Mint")),
@@ -435,7 +435,7 @@ describe("thread follow when growth arrives before a scroll report", () => {
     ).toBeNull();
   });
 
-  test(`S7: restoring a saved place and showing a missing chat behave as today (${rerun})`, async () => {
+  test(`restoring a saved place and showing a missing chat behave as today (${rerun})`, async () => {
     page.window.sessionStorage.setItem("thread-place:kept", "350");
     await page.draw(
       renderThread({

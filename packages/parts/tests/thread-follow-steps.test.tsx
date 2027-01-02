@@ -93,7 +93,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     await page.close();
   });
 
-  test(`S8: five steps of 15px with a growth after each leaves the end (${rerun})`, async () => {
+  test(`five steps of 15px with a growth after each leaves the end (${rerun})`, async () => {
     let height = 1800;
     await page.draw(renderThread(initialMessages, "step-0"));
     const box = threadBox();
@@ -125,7 +125,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     ).toBe(String(expectedTop));
   });
 
-  test(`S8: five steps of 15px with a scroll report before each growth leaves the end (${rerun})`, async () => {
+  test(`five steps of 15px with a scroll report before each growth leaves the end (${rerun})`, async () => {
     let height = 1800;
     await page.draw(renderThread(initialMessages, "step-0"));
     const box = threadBox();
@@ -158,7 +158,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     );
   });
 
-  test(`S8: steps with more than a second between them do not add up (${rerun})`, async () => {
+  test(`steps with more than a second between them do not add up (${rerun})`, async () => {
     let height = 1800;
     await page.draw(renderThread(initialMessages, "step-0"));
     const box = threadBox();
@@ -175,7 +175,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     expect(jumpArrow(page), rerun).toBeNull();
   });
 
-  test(`S8: a step down between small steps starts climbing from zero again (${rerun})`, async () => {
+  test(`a step down between small steps starts climbing from zero again (${rerun})`, async () => {
     let height = 1800;
     await page.draw(renderThread(initialMessages, "step-0"));
     const box = threadBox();
@@ -214,7 +214,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     expect(box.scrollTop, rerun).toBe(expectedTop);
   });
 
-  test(`S8: a smooth jump does not add to climbed distance (${rerun})`, async () => {
+  test(`a smooth jump does not add to climbed distance (${rerun})`, async () => {
     let height = 1800;
     await page.draw(renderThread(initialMessages, "step-0"));
     const box = threadBox();
@@ -257,7 +257,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     expect(box.scrollTop, rerun).toBe(expectedTop);
   });
 
-  test(`S9: a taller thread clamping scrollTop down still follows after a tap (${rerun})`, async () => {
+  test(`a taller thread clamping scrollTop down still follows after a tap (${rerun})`, async () => {
     await page.draw(renderThread(initialMessages, "step-0"));
     const box = threadBox();
     expect(box.scrollTop, rerun).toBe(1400);
@@ -273,7 +273,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     expect(jumpArrow(page), rerun).toBeNull();
   });
 
-  test(`S10: a nudge up while not following without growth does not turn following on (${rerun})`, async () => {
+  test(`a nudge up while not following without growth does not turn following on (${rerun})`, async () => {
     const withCard: readonly ChatMessage<SeedCard>[] = [
       ...initialMessages,
       reply("r-2", seedCard("card-1", "Mint")),
@@ -299,7 +299,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     expect(box.scrollTop, rerun).toBe(1370);
   });
 
-  test(`S10: climbing past followSlack with small growths stays away on the next small step up (${rerun})`, async () => {
+  test(`climbing past followSlack with small growths stays away on the next small step up (${rerun})`, async () => {
     let height = 1800;
     await page.draw(renderThread(initialMessages, "step-0"));
     const box = threadBox();
@@ -340,7 +340,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     );
   });
 
-  test(`S10: shrinking while away to the exact end with a recent reader move follows again (${rerun})`, async () => {
+  test(`shrinking while away to the exact end with a recent reader move follows again (${rerun})`, async () => {
     await page.draw(renderThread(initialMessages, "step-0"));
     const box = threadBox();
     expect(box.scrollTop, rerun).toBe(1400);
@@ -363,7 +363,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     expect(jumpArrow(page), rerun).toBeNull();
   });
 
-  test(`S10: a move up while not following without a recent reader move follows within followSlack (${rerun})`, async () => {
+  test(`a move up while not following without a recent reader move follows within followSlack (${rerun})`, async () => {
     const withCard: readonly ChatMessage<SeedCard>[] = [
       ...initialMessages,
       reply("r-2", seedCard("card-1", "Mint")),
@@ -390,7 +390,7 @@ describe("thread follow small steps, taller viewport and base rules", () => {
     expect(box.scrollTop, rerun).toBe(1370);
   });
 
-  test(`S10: text growth alone does not start the just-grew guard for later scroll reports (${rerun})`, async () => {
+  test(`text growth alone does not start the just-grew guard for later scroll reports (${rerun})`, async () => {
     await page.draw(renderThread(initialMessages, "step-0"));
     const box = threadBox();
     expect(box.scrollTop, rerun).toBe(1400);
