@@ -259,6 +259,25 @@ export const LatePictureAtTheEnd: Story = {
   },
 };
 
+export const ScrollUpAsNewTextArrives: Story = {
+  play: async ({ mount }) => {
+    const { connection, show } = heldTalk();
+    await mount(<GardenScreen connection={() => connection} />);
+    await openSavedChat(longChat);
+    await expect(fromEnd()).toBeLessThanOrEqual(1);
+    const box = thread();
+    box.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
+    box.scrollTop = 400;
+    show({ step: "Checking the soil." });
+    await screen.findByRole("button", { name: "Jump to the new reply" });
+    await motionDone();
+    await expect(
+      screen.getByRole("button", { name: "Jump to the new reply" }),
+    ).toBeVisible();
+    await expect(thread().scrollTop).toBe(400);
+  },
+};
+
 const answeredAtLength = () =>
   quickly({
     replies: ({ answer, text }) => {

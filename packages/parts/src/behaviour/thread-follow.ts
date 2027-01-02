@@ -10,12 +10,81 @@ import { focusById } from "./focus";
 
 const followSlack = 60;
 
+type ScrollSource = "scroll" | "growth";
+
+function maxScrollTop(box: {
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
+}): number {
+  return Math.max(0, box.scrollHeight - box.clientHeight);
+}
+
 function threadFollow(box: {
   readonly scrollHeight: number;
   readonly scrollTop: number;
   readonly clientHeight: number;
 }): boolean {
-  return box.scrollHeight - box.scrollTop - box.clientHeight <= followSlack;
+  return maxScrollTop(box) - box.scrollTop <= followSlack;
+}
+
+function beforeGrowthEnd(
+  box: {
+    readonly scrollHeight: number;
+    readonly clientHeight: number;
+  },
+  lastHeight: number,
+): number {
+  return Math.min(
+    maxScrollTop(box),
+    Math.max(0, lastHeight - box.clientHeight),
+  );
+}
+
+function resolveMoveUp(input: {
+  readonly thread: HTMLElement;
+  readonly following: boolean;
+  readonly previousTop: number;
+  readonly lastHeight: number;
+  readonly climbed: number;
+  readonly recentReaderMove: boolean;
+}): { readonly following: boolean; readonly climbed: number } {
+  if (!input.following) {
+    return {
+      following: input.recentReaderMove
+        ? atEnd(input.thread)
+        : threadFollow(input.thread),
+      climbed: 0,
+    };
+  }
+  const end = beforeGrowthEnd(input.thread, input.lastHeight);
+  const stepUp = Math.max(
+    0,
+    Math.min(input.previousTop, end) - input.thread.scrollTop,
+  );
+  const nextClimbed = input.recentReaderMove ? input.climbed + stepUp : 0;
+  const stay =
+    end - input.thread.scrollTop <= followSlack && nextClimbed <= followSlack;
+  return { following: stay, climbed: stay ? nextClimbed : 0 };
+}
+
+function resolveScrollChange(input: {
+  readonly thread: HTMLElement;
+  readonly movedUp: boolean;
+  readonly movedDown: boolean;
+  readonly following: boolean;
+  readonly previousTop: number;
+  readonly lastHeight: number;
+  readonly climbed: number;
+  readonly recentReaderMove: boolean;
+}): { readonly following: boolean; readonly climbed: number } {
+  if (input.movedUp) return resolveMoveUp(input);
+  if (input.movedDown) {
+    return {
+      following: input.following || threadFollow(input.thread),
+      climbed: 0,
+    };
+  }
+  return { following: input.following, climbed: input.climbed };
 }
 
 function stillMotion(): boolean {
@@ -89,11 +158,16 @@ function movesThread(event: Event): boolean {
   return true;
 }
 
-function useReaderMoves() {
+function useReaderMoves(onWindowLapse: () => void) {
   const at = useRef(Number.NEGATIVE_INFINITY);
+  const onLapse = useRef(onWindowLapse);
+  onLapse.current = onWindowLapse;
   useEffect(() => {
     const moved = (event: Event) => {
-      if (movesThread(event)) at.current = performance.now();
+      if (!movesThread(event)) return;
+      const now = window.performance.now();
+      if (now - at.current >= readerMoveWindow) onLapse.current();
+      at.current = now;
     };
     for (const kind of readerMoves) {
       document.addEventListener(kind, moved, { capture: true, passive: true });
@@ -105,7 +179,7 @@ function useReaderMoves() {
     };
   }, []);
   return {
-    recently: () => performance.now() - at.current < readerMoveWindow,
+    recently: () => window.performance.now() - at.current < readerMoveWindow,
   };
 }
 
@@ -118,16 +192,27 @@ export function useThreadFollow(
   const box = useRef<HTMLElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const following = useRef(true);
-  const lastTop = useRef(0);
+  const track = useRef({ top: 0, height: 0, climbed: 0 });
   const restored = useRef("");
   const seen = useRef({ growth: "", restart: "" });
   const [away, setAway] = useState(false);
   const [fresh, setFresh] = useState(false);
-  const readerMovedAt = useReaderMoves();
   const grewAt = useRef(Number.NEGATIVE_INFINITY);
+
+  function resetClimb() {
+    track.current.climbed = 0;
+  }
+
+  const readerMovedAt = useReaderMoves(resetClimb);
+
+  function recordPosition(thread: HTMLElement) {
+    track.current.top = thread.scrollTop;
+    track.current.height = thread.scrollHeight;
+  }
 
   function follow(on: boolean) {
     following.current = on;
+    if (!on) resetClimb();
     const thread = box.current;
     if (thread !== null) thread.dataset.following = String(on);
   }
@@ -136,6 +221,7 @@ export function useThreadFollow(
     const thread = box.current;
     if (thread === null) return;
     thread.scrollTo({ top: thread.scrollHeight, behavior });
+    recordPosition(thread);
   }
 
   function restoredPlace(thread: HTMLElement): boolean {
@@ -149,7 +235,7 @@ export function useThreadFollow(
     restored.current = place;
     delete thread.dataset.settling;
     thread.scrollTo({ top, behavior: "instant" });
-    lastTop.current = thread.scrollTop;
+    recordPosition(thread);
     follow(thread.scrollHeight - thread.scrollTop - thread.clientHeight <= 1);
     setAway(!threadFollow(thread));
     return true;
@@ -164,6 +250,7 @@ export function useThreadFollow(
 
   useLayoutEffect(() => {
     const thread = box.current;
+    resetClimb();
     setFresh(false);
     if (thread !== null && restored.current !== place) {
       if (restoredPlace(thread)) return undefined;
@@ -177,7 +264,7 @@ export function useThreadFollow(
           ),
           behavior: "instant",
         });
-        lastTop.current = thread.scrollTop;
+        recordPosition(thread);
         setAway(!threadFollow(thread));
         const giveUp = window.setTimeout(() => {
           restored.current = place;
@@ -198,6 +285,7 @@ export function useThreadFollow(
       seen.current.restart === restart && seen.current.growth !== growth;
     seen.current = { growth, restart };
     if (growth.length === 0) return;
+    if (grew) syncScroll("growth");
     if (following.current) toEnd("instant");
     else if (grew) setFresh(true);
   }, [growth, restart]);
@@ -206,7 +294,7 @@ export function useThreadFollow(
     const content = end.current?.parentElement;
     if (content === null || content === undefined) return;
     const watch = new ResizeObserver(() => {
-      grewAt.current = performance.now();
+      grewAt.current = window.performance.now();
       const thread = box.current;
       if (
         thread !== null &&
@@ -215,6 +303,7 @@ export function useThreadFollow(
       ) {
         return;
       }
+      syncScroll("growth");
       if (following.current) toEnd("instant");
       else {
         window.clearTimeout(nextFrame);
@@ -232,26 +321,45 @@ export function useThreadFollow(
     };
   }, [restart]);
 
-  function onScroll() {
+  function syncScroll(source: ScrollSource) {
     const thread = box.current;
     if (thread === null) return;
-    const movedUp = thread.scrollTop < lastTop.current - 1;
-    const movedDown = thread.scrollTop > lastTop.current + 1;
-    const justGrew = performance.now() - grewAt.current < readerMoveWindow;
-    if (movedUp && following.current && justGrew && !readerMovedAt.recently()) {
+    const movedUp = thread.scrollTop < track.current.top - 1;
+    const movedDown = thread.scrollTop > track.current.top + 1;
+    const duringGrowth = source === "growth";
+    const recentReaderMove = readerMovedAt.recently();
+    const justGrew =
+      duringGrowth ||
+      window.performance.now() - grewAt.current < readerMoveWindow;
+    if (movedUp && following.current && justGrew && !recentReaderMove) {
       toEnd("instant");
-      lastTop.current = thread.scrollTop;
       return;
     }
-    lastTop.current = thread.scrollTop;
-    if (movedUp) follow(threadFollow(thread));
-    else if (movedDown) {
-      follow(following.current || threadFollow(thread));
-    }
+    const previousTop = track.current.top;
+    const previousHeight = track.current.height;
+    recordPosition(thread);
+    if (duringGrowth && !movedUp && !movedDown) return;
+    const next = resolveScrollChange({
+      thread,
+      movedUp,
+      movedDown,
+      following: following.current,
+      previousTop,
+      lastHeight: previousHeight,
+      climbed: track.current.climbed,
+      recentReaderMove,
+    });
+    track.current.climbed = next.climbed;
+    follow(next.following);
     setAway(!following.current);
     if (following.current) setFresh(false);
+    if (duringGrowth && following.current) return;
     if (restored.current !== place) return;
     window.sessionStorage.setItem(placeKey(place), savedPlace(thread));
+  }
+
+  function onScroll() {
+    syncScroll("scroll");
   }
 
   function onPress(event: MouseEvent) {
@@ -265,6 +373,7 @@ export function useThreadFollow(
   }
 
   function jumpToEnd() {
+    resetClimb();
     follow(true);
     setAway(false);
     setFresh(false);

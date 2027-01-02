@@ -93,6 +93,70 @@ describe.each(engines)("a thread in %s", (_, launch) => {
     expect(await fromEnd()).toBeLessThanOrEqual(1);
   });
 
+  const scrollUpAndPress = async (
+    buttonName: string,
+    expectedOutput: string,
+  ) => {
+    const before = await page.evaluate(
+      (label) =>
+        new Promise<number>((resolve, reject) => {
+          requestAnimationFrame(() => {
+            const box = document.querySelector(".thread");
+            const button = [...document.querySelectorAll("button")].find(
+              (entry) => entry.textContent === label,
+            );
+            const row = document.getElementById("row-2");
+            if (
+              !(box instanceof HTMLElement) ||
+              !(button instanceof HTMLButtonElement) ||
+              row === null
+            ) {
+              reject(new Error(`Missing thread, row-2, or ${label} button`));
+              return;
+            }
+            box.dispatchEvent(new WheelEvent("wheel", { bubbles: true }));
+            box.scrollTop = 200;
+            const top = row.getBoundingClientRect().top;
+            button.click();
+            resolve(top);
+          });
+        }),
+      buttonName,
+    );
+    await settled();
+    expect(await topOf("row-2")).toBe(before);
+    await page.getByRole("button", { name: "Jump", exact: true }).waitFor();
+    expect(await page.locator("output").textContent()).toBe(expectedOutput);
+  };
+
+  inBrowser(
+    "scrolling up in the same task as Grow keeps the row in view and shows Jump",
+    async () => {
+      await scrollUpAndPress("Grow", "fresh");
+    },
+  );
+
+  inBrowser(
+    "scrolling up in the same task as Picture keeps the row in view and shows Jump",
+    async () => {
+      await scrollUpAndPress("Picture", "seen");
+    },
+  );
+
+  inBrowser(
+    "small wheel steps up with Grow after each leave the end and show Jump",
+    async () => {
+      for (let step = 0; step < 8; step += 1) {
+        await page.locator(".thread").hover();
+        await page.mouse.wheel(0, -15);
+        await press("Grow");
+      }
+      await page.getByRole("button", { name: "Jump", exact: true }).waitFor();
+      await settled();
+      expect(await fromEnd()).toBeGreaterThan(0);
+    },
+  );
+
   inBrowser("a reopened chat returns to the same row", async () => {
     await scrollUp(530);
     const saved = await page.evaluate(() =>
